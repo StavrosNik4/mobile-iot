@@ -21,7 +21,7 @@ class MainActivity : ComponentActivity() {
             Iot_projectTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     Greeting(
-                        name = "Android",
+                        name = "Stavros",
                         modifier = Modifier.padding(innerPadding)
                     )
                 }
