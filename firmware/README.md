@@ -12,6 +12,7 @@ The `platform_packages` line in `platformio.ini` pins `framework-mbed @ 6.51506.
 | `platformio.ini` | Board, framework, pinned Mbed OS version, upload settings |
 | `.mbedignore` | Skips Mbed OS features we don't use (networking, BLE, storage...). This keeps builds fast and avoids a broken nanostack file in PlatformIO's OS 5 package. Remove a line if you need that feature. |
 | `TESTING.txt` | Step-by-step manual test checklist (with and without the board) |
+| `sim/` | Renode simulator setup: `nucleo_f401re.repl` (board: STM32F4 model with LED on PA5, button on PC13) and `blinky.resc` (loads `firmware.elf`). Run with `renode sim/blinky.resc`. |
 | `scripts/py3_compat.py` | Lets the old Mbed OS 5 build tools (which use `imp`/`distutils`) run on Python 3.12+. Runs automatically before each build. |
 
 ## Usage

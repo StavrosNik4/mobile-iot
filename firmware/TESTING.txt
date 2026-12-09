@@ -25,6 +25,23 @@ A) WITHOUT THE BOARD (you can do this now)
    run `pio run` and check that it FAILS with an error pointing at main.cpp.
    Then undo the typo.
 
+6. Run it in the simulator (Renode, installed in ~/.local/opt/renode):
+       pio run && renode sim/blinky.resc
+   A Renode monitor window opens. Expected lines:
+       gpioPortA.UserLED: LED state changed to True
+       gpioPortA.UserLED: LED state changed to False
+   ...alternating every 500 ms. A second window shows the serial port
+   (USART2), where printf output appears.
+   Useful monitor commands: pause / start / machine Reset / quit
+   Press the virtual user button: sysbus.gpioPortC.UserButton Press
+                                  sysbus.gpioPortC.UserButton Release
+   Headless check (no windows, runs 3 simulated seconds, then exits):
+       renode --disable-gui --console --plain -e "include @sim/blinky.resc; pause; emulation RunFor \"00:00:03\"; quit"
+   The yellow WARNING lines about rcc / flash_controller / nvic are normal.
+   Renode only roughly simulates those parts of the chip.
+   Note: the simulated board is approximate (Renode's STM32F4 model with the
+   Nucleo LED and button added). Always confirm on the real board.
+
 
 B) WHEN YOU HAVE THE BOARD
 --------------------------

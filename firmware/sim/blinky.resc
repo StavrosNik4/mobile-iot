@@ -1,0 +1,22 @@
+# Renode script: run the PlatformIO firmware on a simulated NUCLEO-F401RE.
+# Start from the firmware/ folder:   renode sim/blinky.resc
+
+using sysbus
+mach create "nucleo_f401re"
+machine LoadPlatformDescription $ORIGIN/nucleo_f401re.repl
+
+# Serial console (Mbed's printf / USBTX/USBRX go to USART2 on the Nucleo)
+showAnalyzer sysbus.usart2
+
+# Log every LED change to the Renode console
+logLevel -1 sysbus.gpioPortA.UserLED
+
+$elf ?= $ORIGIN/../.pio/build/nucleo_f401re/firmware.elf
+
+macro reset
+"""
+    sysbus LoadELF $elf
+"""
+runMacro $reset
+
+start

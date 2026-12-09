@@ -1,0 +1,24 @@
+// Approximate NUCLEO-F401RE for Renode.
+// Renode has no STM32F401 model, so this reuses its STM32F4 (F407) model,
+// which has the same core, GPIO, timers and UARTs (plus extras we don't use).
+
+using "platforms/cpus/stm32f4.repl"
+
+// LD2: green user LED on PA5 (Mbed's LED1)
+UserLED: Miscellaneous.LED @ gpioPortA
+
+gpioPortA:
+    5 -> UserLED@0
+
+// B1: blue user button on PC13 (Mbed's BUTTON1), reads low when pressed
+UserButton: Miscellaneous.Button @ gpioPortC
+    invert: true
+    -> gpioPortC@13
+
+// The F401 runs at 84 MHz. Make SysTick and the 32-bit TIM5 (Mbed's
+// microsecond ticker) count at the same speed so that waits take real time.
+nvic:
+    systickFrequency: 84000000
+
+timer5:
+    frequency: 84000000

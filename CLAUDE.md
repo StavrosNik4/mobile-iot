@@ -25,8 +25,9 @@ pio run -t clean         # clean
 pio run -t upload        # flash over ST-Link (board must be connected)
 pio device list          # check the board is detected
 pio device monitor       # serial console, 9600 baud
+renode sim/blinky.resc   # run the built firmware.elf in the Renode simulator (no board needed)
 ```
-There are no unit tests. Verification means a successful build, then flashing to hardware. `firmware/TESTING.txt` has the manual test steps. The board may not be available, so don't assume an upload can be run.
+There are no unit tests. Verification means a successful build, then the simulator, then flashing to hardware. Headless simulator check (runs 3 simulated seconds and logs LED changes): `renode --disable-gui --console --plain -e "include @sim/blinky.resc; pause; emulation RunFor \"00:00:03\"; quit"`. The simulated board (`sim/nucleo_f401re.repl`) is Renode's STM32F407 model with the Nucleo LED (PA5), button (PC13) and 84 MHz SysTick/TIM5 timing added, so peripherals beyond GPIO, timers and UART may not match the real F401. `firmware/TESTING.txt` has the manual test steps. The board may not be available, so don't assume an upload can be run.
 
 ### How the build works (non-obvious pieces)
 - `platformio.ini` pins `platform_packages = platformio/framework-mbed @ 6.51506.231105`. In PlatformIO's version scheme that is Mbed OS **5.15.6**. Removing the pin silently switches to Mbed OS 6. The build log must show `framework-mbed @ 6.51506.231105 (5.15.6)`.
@@ -37,11 +38,13 @@ There are no unit tests. Verification means a successful build, then flashing to
 
 ## Mobile app
 
-Open `mobile/` in Android Studio, or use Gradle from `mobile/`:
+Open `mobile/` in Android Studio, or use Gradle from `mobile/`. There is no system `java`, so for the command line set `JAVA_HOME=/usr/local/android-studio/jbr` (Android Studio's bundled JDK 25). The SDK is user-owned at `~/Android/Sdk` (`local.properties`). Don't run Android Studio with sudo: an earlier root run left an SDK in `/root` and root-owned, 777-permission files in `mobile/`.
 ```sh
 ./gradlew assembleDebug        # build
 ./gradlew test                 # unit tests
 ./gradlew connectedAndroidTest # instrumented tests (device/emulator)
 ./gradlew test --tests "com.example.iot_project.ExampleUnitTest"   # single test class
 ```
-Dependency versions live in `mobile/gradle/libs.versions.toml`. minSdk 24.
+Dependency versions live in `mobile/gradle/libs.versions.toml`. minSdk 24, compileSdk/targetSdk 37, AGP 9 (built-in Kotlin, so there is no separate `kotlin-android` plugin).
+
+`mobile/gradle.properties` turns on the build cache, configuration cache and parallel execution, and gives Gradle and Kotlin more heap. The build cache is the main win: a clean build takes about 3 s instead of about 10 s.
