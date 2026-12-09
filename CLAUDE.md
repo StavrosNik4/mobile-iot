@@ -9,7 +9,9 @@ A university mobile IoT project with two independent parts:
 - `firmware/`: C++ firmware for the **NUCLEO-F401RE** board on **Mbed OS 5**, built with PlatformIO and runnable in the Renode simulator.
 - `mobile/`: Android app (Kotlin, Jetpack Compose, Gradle Kotlin DSL, package `com.example.iot_project`).
 
-`slides/` (course PDFs, git-ignored) and `docs/notes.md` are reference material.
+The course exam needs an Android app and a firmware that **interact**, and you must be able to explain both.
+
+`slides/` (git-ignored) holds the course PDFs: lectures `1`–`5` and `Practical class 01`–`16`. Most are password-protected, and the password is not stored in the repo, so ask the user for it. To read them, use pymupdf from the git-ignored `.venv`: `.venv/bin/python -I`, then `doc = pymupdf.open(path); doc.authenticate(pw); page.get_text()`. Some pages are images only; render them with `page.get_pixmap(dpi=60).save(...)` and look at the result. `slides/notes.md` is the summary of what the course teaches for the mobile side. It is git-ignored along with the rest of `slides/`, so it exists only on this machine.
 
 ## Firmware
 
@@ -47,6 +49,21 @@ There are no unit tests. Verify in this order: a successful build, then the head
 
 ## Mobile app
 
+### Hard constraint: stay within the course scope
+`slides/notes.md` lists the Kotlin and Android features the course taught. Use only those, so the student can explain every line at the exam. Before adding a library, API or pattern, check that it's in the "Allowed toolset" section. If it isn't (for example Room, Flow/StateFlow, Hilt, Ktor, WorkManager), propose it to the user and wait for approval. Prefer the course's patterns:
+- View Binding, RecyclerView + Adapter/ViewHolder
+- Intents, Fragments + Navigation/Safe Args
+- ViewModel + LiveData, `viewModelScope.launch` coroutines
+- Retrofit + Moshi, Coil
+- JUnit 4 unit tests
+
+The course never shows Android BLE code; it covers only BLE/GATT theory. If the phone↔board link needs it, keep it minimal and tie it to GATT terms (service, characteristic, notification).
+
+**Open decision on the UI toolkit:** the course uses XML layouts + Views only, but `mobile/` is currently a Jetpack Compose template. The user hasn't chosen between migrating to XML Views and keeping Compose for the UI. Ask which toolkit to use before building new screens, and don't migrate on your own. The trade-offs are in `slides/notes.md`.
+
+The practicals use old Groovy `build.gradle` files with `kotlin-android`/`kapt`. Translate their dependencies into `gradle/libs.versions.toml` + `build.gradle.kts`; don't copy them verbatim.
+
+### Build
 Build in Android Studio, or with Gradle from `mobile/`. There's no system `java`, so set `JAVA_HOME=/usr/local/android-studio/jbr` (bundled JDK 25, which matches `gradle-daemon-jvm.properties`).
 ```sh
 ./gradlew assembleDebug
