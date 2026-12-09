@@ -12,7 +12,7 @@ The `platform_packages` line in `platformio.ini` pins `framework-mbed @ 6.51506.
 | `platformio.ini` | Board, framework, pinned Mbed OS version, upload settings |
 | `.mbedignore` | Skips Mbed OS features we don't use (networking, BLE, storage...). This keeps builds fast and avoids a broken nanostack file in PlatformIO's OS 5 package. Remove a line if you need that feature. |
 | `TESTING.txt` | Step-by-step manual test checklist (with and without the board) |
-| `sim/` | Renode simulator setup: `nucleo_f401re.repl` (board: STM32F4 model with LED on PA5, button on PC13) and `blinky.resc` (loads `firmware.elf`). Run with `renode sim/blinky.resc`. |
+| `sim/` | Renode simulator: `nucleo_f401re.repl` (board: STM32F4 model + LED on PA5, button on PC13), `machine.resc` (shared setup), `blinky.resc` (run: `renode sim/blinky.resc`), `debug.resc` (used by `pio debug`), `board_view.py` (live board picture: `python3 sim/board_view.py`). |
 | `scripts/py3_compat.py` | Lets the old Mbed OS 5 build tools (which use `imp`/`distutils`) run on Python 3.12+. Runs automatically before each build. |
 
 ## Usage
@@ -22,6 +22,8 @@ cd firmware
 pio run                 # build
 pio run -t upload       # flash over ST-Link (board plugged in via USB)
 pio device monitor      # serial console, 9600 baud
+python3 sim/board_view.py   # run in the simulator and show the board
+pio debug --interface=gdb   # debug in the simulator (or VS Code: Run and Debug > PIO Debug)
 ```
 
 If `pio` is not on your PATH, use `~/.platformio/penv/bin/pio`.

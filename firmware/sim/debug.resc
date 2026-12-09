@@ -1,0 +1,8 @@
+# Debug session: used by PlatformIO's debugger (see debug_server in platformio.ini).
+# The CPU stays halted until GDB connects and continues.
+
+include $ORIGIN/machine.resc
+
+# Log LED changes in the debug server output
+logLevel -1 sysbus.gpioPortA.UserLED
+machine StartGdbServer 3333

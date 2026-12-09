@@ -42,6 +42,33 @@ A) WITHOUT THE BOARD (you can do this now)
    Note: the simulated board is approximate (Renode's STM32F4 model with the
    Nucleo LED and button added). Always confirm on the real board.
 
+7. See the board (live picture of the simulated Nucleo):
+       pio run && python3 sim/board_view.py
+   A window shows the board. The green LED LD2 lights up and goes dark every
+   500 ms. Click the blue B1 button (or hold "Hold B1") to press the user
+   button, and click the black B2 button to reset. The right side shows
+   simulated time, the measured blink period and the serial console.
+   Close the window to stop the simulation.
+   No-window check:  python3 sim/board_view.py --selftest 3
+       -> prints LED ON/OFF lines about 0.5 s apart and "LED toggles: 6" or 7.
+
+8. Debug step by step (breakpoints, variables, registers), still no board:
+   In VS Code: File > Open Folder > firmware/  (the folder with platformio.ini)
+       Run and Debug (Ctrl+Shift+D) > "PIO Debug" > green play button.
+   It builds a debug version, starts Renode in the background and stops at
+   main(). Then:
+     - F10 steps over a line, F11 steps into it, F5 continues.
+       Click left of a line number to set a breakpoint.
+     - VARIABLES shows `led` (pin PA_5).
+     - PERIPHERALS > GPIOA > ODR: bit 5 (ODR5) flips each time
+       `led = !led;` runs. That bit is the LED pin.
+   Terminal alternative:  pio debug --interface=gdb
+       then type: continue / next / step / info locals / quit
+   To watch the board while debugging, run this in another terminal:
+       python3 sim/board_view.py --attach
+   (While you're stopped at a breakpoint, the LED stays as it is. That's
+   expected, because the simulated chip is paused too.)
+
 
 B) WHEN YOU HAVE THE BOARD
 --------------------------

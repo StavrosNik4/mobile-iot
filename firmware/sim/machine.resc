@@ -1,0 +1,15 @@
+# Shared setup: creates the simulated NUCLEO-F401RE and loads the firmware.
+# Included by blinky.resc, debug.resc and board_view.py, so don't run it on its own.
+
+using sysbus
+mach create "nucleo_f401re"
+machine LoadPlatformDescription $ORIGIN/nucleo_f401re.repl
+
+$elf ?= $ORIGIN/../.pio/build/nucleo_f401re/firmware.elf
+
+# Runs at startup and on every "machine Reset" (like pressing the board's RESET button)
+macro reset
+"""
+    sysbus LoadELF $elf
+"""
+runMacro $reset

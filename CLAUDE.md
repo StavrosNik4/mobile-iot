@@ -26,6 +26,9 @@ pio run -t upload        # flash over ST-Link (board must be connected)
 pio device list          # check the board is detected
 pio device monitor       # serial console, 9600 baud
 renode sim/blinky.resc   # run the built firmware.elf in the Renode simulator (no board needed)
+python3 sim/board_view.py            # same, with a live tkinter picture of the board (LED, buttons, serial)
+python3 sim/board_view.py --selftest 3   # headless: prints LED changes, exit 0 if it blinks
+pio debug --interface=gdb            # GDB debugging against Renode (VS Code: Run and Debug > PIO Debug)
 ```
 There are no unit tests. Verification means a successful build, then the simulator, then flashing to hardware. Headless simulator check (runs 3 simulated seconds and logs LED changes): `renode --disable-gui --console --plain -e "include @sim/blinky.resc; pause; emulation RunFor \"00:00:03\"; quit"`. The simulated board (`sim/nucleo_f401re.repl`) is Renode's STM32F407 model with the Nucleo LED (PA5), button (PC13) and 84 MHz SysTick/TIM5 timing added, so peripherals beyond GPIO, timers and UART may not match the real F401. `firmware/TESTING.txt` has the manual test steps. The board may not be available, so don't assume an upload can be run.
 
@@ -34,6 +37,8 @@ There are no unit tests. Verification means a successful build, then the simulat
 - `-D PIO_FRAMEWORK_MBED_RTOS_PRESENT` enables the full RTOS build, which matches Mbed Studio's default. Without it, PlatformIO builds bare-metal.
 - `scripts/py3_compat.py` (`extra_scripts = pre:`) injects stand-ins for `imp` and `distutils` into `sys.modules`. The Mbed OS 5 build tools need both, but PlatformIO's Python is 3.13, where they were removed. The build crashes in `pio_mbed_adapter` without it.
 - `.mbedignore` (patterns written as `mbed-os/...`) excludes networking, BLE, storage, TLS and similar features. PlatformIO's OS 5.15.6 package is missing a nanostack header, so building those features fails. Ignoring them also keeps builds fast. To use one of these features, remove its line and expect to fix that build.
+- Debugging targets the **simulator**, not the board: `debug_tool = custom` with `debug_server` launching Renode on `sim/debug.resc` (GDB on :3333, Renode monitor on :1234). To debug real hardware, remove the `debug_*` lines so PlatformIO falls back to ST-Link. `sim/board_view.py --attach` connects to that monitor port to show the board during a debug session.
+- `sim/board_view.py` drives Renode only through the monitor's telnet protocol (polls `sysbus.gpioPortA.UserLED State`, exposes USART2 with `CreateServerSocketTerminal`). It uses the standard library only. Renode's log goes to `.pio/board_view_renode.log`.
 - Upload uses `upload_protocol = stlink`. Fallback: copy `.pio/build/nucleo_f401re/firmware.bin` to the `NODE_F401RE` USB drive.
 
 ## Mobile app
