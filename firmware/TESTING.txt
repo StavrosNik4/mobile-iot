@@ -1,0 +1,47 @@
+HOW TO TEST THE FIRMWARE (NUCLEO-F401RE, Mbed OS 5.15.6)
+=======================================================
+
+All commands run from the firmware/ folder.
+If `pio` is not on your PATH, use ~/.platformio/penv/bin/pio instead.
+
+
+A) WITHOUT THE BOARD (you can do this now)
+-------------------------------------------
+1. Build:
+       pio run
+   Expect "[SUCCESS]" at the end, with about 10% RAM and 11% Flash used.
+   The first build takes a few minutes. Later builds take a few seconds.
+
+2. Check that it really is Mbed OS 5 (not 6). The build log must contain:
+       framework-mbed @ 6.51506.231105 (5.15.6)
+
+3. Check that the firmware file was produced:
+       ls -l .pio/build/nucleo_f401re/firmware.bin
+
+4. Clean rebuild (use this if anything acts strange):
+       pio run -t clean && pio run
+
+5. Quick sanity test: put a typo in src/main.cpp (for example, remove a ";"),
+   run `pio run` and check that it FAILS with an error pointing at main.cpp.
+   Then undo the typo.
+
+
+B) WHEN YOU HAVE THE BOARD
+--------------------------
+1. Plug it in over USB and check that it is detected:
+       pio device list
+   A USB drive called NODE_F401RE should also appear.
+
+2. Flash:
+       pio run -t upload
+
+   If that fails, copy .pio/build/nucleo_f401re/firmware.bin onto the
+   NODE_F401RE drive. This is the same way Mbed Studio flashes the board.
+
+3. Expected result: the green user LED LD2 blinks (not LD1, the ST-Link LED),
+   500 ms on and 500 ms off. Press the black RESET button and it should
+   start blinking again.
+
+4. Serial console (for when you add printf later):
+       pio device monitor
+   The baud rate is 9600. Press Ctrl+C to exit.
