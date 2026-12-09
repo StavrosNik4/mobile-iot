@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A university mobile IoT project with two independent parts:
 
-- `firmware/`: C++ firmware for the **NUCLEO-F401RE** board on **Mbed OS 5**.
+- `firmware/`: C++ firmware for the **NUCLEO-F401RE** board on **Mbed OS 5**, built with PlatformIO and runnable in the Renode simulator.
 - `mobile/`: Android app (Kotlin, Jetpack Compose, Gradle Kotlin DSL, package `com.example.iot_project`).
 
 `slides/` (course PDFs, git-ignored) and `docs/notes.md` are reference material.
@@ -14,42 +14,46 @@ A university mobile IoT project with two independent parts:
 ## Firmware
 
 ### Hard constraint: Mbed OS 5, not 6
-The class uses Mbed Studio 1.5.0 with Mbed OS 5. Code must stay OS 5 compatible so it also builds in Mbed Studio. Use OS 5 APIs such as `thread_sleep_for(ms)`, `wait_ms()` and `ThisThread::sleep_for(uint32_t ms)`. Do not use OS 6 APIs such as chrono literals (`500ms`), `ThisThread::sleep_for(chrono)` or `BufferedSerial`-only patterns.
+The class uses Mbed Studio 1.5.0 with Mbed OS 5, and code must still build there. Use OS 5 APIs such as `thread_sleep_for(ms)`, `wait_ms()` and `ThisThread::sleep_for(uint32_t ms)`. Don't use OS 6 APIs such as chrono literals (`500ms`), `ThisThread::sleep_for(chrono)` or `BufferedSerial`. Mbed Studio is unreliable on Linux, so the project uses **PlatformIO** instead.
 
-Mbed Studio is unreliable on Linux, so the project builds with **PlatformIO** (`~/.platformio/penv/bin/pio` if `pio` is not on PATH).
+`pio` must resolve to `~/.local/bin/pio`, a symlink to `~/.platformio/penv/bin/pio` (PlatformIO 6.2). `/usr/bin/pio` is a broken apt package (PlatformIO 4.3.4) that crashes with `AttributeError: ... resultcallback`. If a shell hits it, run `hash -r` or call `~/.platformio/penv/bin/pio` directly. No virtualenv is needed.
 
 ### Commands (run from `firmware/`)
 ```sh
-pio run                  # build
-pio run -t clean         # clean
-pio run -t upload        # flash over ST-Link (board must be connected)
-pio device list          # check the board is detected
-pio device monitor       # serial console, 9600 baud
-renode sim/blinky.resc   # run the built firmware.elf in the Renode simulator (no board needed)
-python3 sim/board_view.py            # same, with a live tkinter picture of the board (LED, buttons, serial)
-python3 sim/board_view.py --selftest 3   # headless: prints LED changes, exit 0 if it blinks
-pio debug --interface=gdb            # GDB debugging against Renode (VS Code: Run and Debug > PIO Debug)
+pio run                                   # build -> .pio/build/nucleo_f401re/firmware.{elf,bin}
+pio run -t clean
+pio run -t upload                         # flash over ST-Link (needs the board; often not available)
+pio device monitor                        # serial console, 9600 baud
+renode sim/blinky.resc                    # run firmware.elf in Renode (GUI monitor + USART2 window)
+python3 sim/board_view.py                 # run in Renode with a live tkinter drawing of the board
+python3 sim/board_view.py --selftest 3    # headless check: prints LED changes, exit 0 if it blinks
+pio debug --interface=gdb                 # GDB against Renode (VS Code: Run and Debug > "PIO Debug")
 ```
-There are no unit tests. Verification means a successful build, then the simulator, then flashing to hardware. Headless simulator check (runs 3 simulated seconds and logs LED changes): `renode --disable-gui --console --plain -e "include @sim/blinky.resc; pause; emulation RunFor \"00:00:03\"; quit"`. The simulated board (`sim/nucleo_f401re.repl`) is Renode's STM32F407 model with the Nucleo LED (PA5), button (PC13) and 84 MHz SysTick/TIM5 timing added, so peripherals beyond GPIO, timers and UART may not match the real F401. `firmware/TESTING.txt` has the manual test steps. The board may not be available, so don't assume an upload can be run.
+There are no unit tests. Verify in this order: a successful build, then the headless simulator check (`--selftest`, or `renode --disable-gui --console --plain -e "include @sim/blinky.resc; pause; emulation RunFor \"00:00:03\"; quit"`), then the real board. Blinky should give LED changes about 500 ms apart in simulated time. `firmware/TESTING.txt` is the user-facing manual test checklist; keep it in sync when the workflow changes.
 
-### How the build works (non-obvious pieces)
-- `platformio.ini` pins `platform_packages = platformio/framework-mbed @ 6.51506.231105`. In PlatformIO's version scheme that is Mbed OS **5.15.6**. Removing the pin silently switches to Mbed OS 6. The build log must show `framework-mbed @ 6.51506.231105 (5.15.6)`.
-- `-D PIO_FRAMEWORK_MBED_RTOS_PRESENT` enables the full RTOS build, which matches Mbed Studio's default. Without it, PlatformIO builds bare-metal.
-- `scripts/py3_compat.py` (`extra_scripts = pre:`) injects stand-ins for `imp` and `distutils` into `sys.modules`. The Mbed OS 5 build tools need both, but PlatformIO's Python is 3.13, where they were removed. The build crashes in `pio_mbed_adapter` without it.
-- `.mbedignore` (patterns written as `mbed-os/...`) excludes networking, BLE, storage, TLS and similar features. PlatformIO's OS 5.15.6 package is missing a nanostack header, so building those features fails. Ignoring them also keeps builds fast. To use one of these features, remove its line and expect to fix that build.
-- Debugging targets the **simulator**, not the board: `debug_tool = custom` with `debug_server` launching Renode on `sim/debug.resc` (GDB on :3333, Renode monitor on :1234). To debug real hardware, remove the `debug_*` lines so PlatformIO falls back to ST-Link. `sim/board_view.py --attach` connects to that monitor port to show the board during a debug session.
-- `sim/board_view.py` drives Renode only through the monitor's telnet protocol (polls `sysbus.gpioPortA.UserLED State`, exposes USART2 with `CreateServerSocketTerminal`). It uses the standard library only. Renode's log goes to `.pio/board_view_renode.log`.
-- Upload uses `upload_protocol = stlink`. Fallback: copy `.pio/build/nucleo_f401re/firmware.bin` to the `NODE_F401RE` USB drive.
+### Build configuration (non-obvious, don't "clean up")
+- `platformio.ini` pins `platform_packages = platformio/framework-mbed @ 6.51506.231105`. In PlatformIO's version scheme that is Mbed OS **5.15.6**. Without the pin, the build silently uses Mbed OS 6. The build log must show `framework-mbed @ 6.51506.231105 (5.15.6)`.
+- `-D PIO_FRAMEWORK_MBED_RTOS_PRESENT` gives the full RTOS build, matching Mbed Studio. Without it, PlatformIO builds bare-metal.
+- `scripts/py3_compat.py` (`extra_scripts = pre:`) injects stand-ins for `imp` and `distutils.version.LooseVersion`/`distutils.spawn` into `sys.modules`. The Mbed OS 5 build tools import both, and PlatformIO's Python 3.13 no longer has them.
+- `.mbedignore` (patterns written as `mbed-os/...`) excludes networking, BLE, storage, TLS and similar features. PlatformIO's 5.15.6 package is missing a nanostack header, so building those fails. Using one of them means removing its line and fixing that build.
+- Debugging targets the **simulator**: `debug_tool = custom`, and `debug_server` launches Renode with `sim/debug.resc` (GDB on :3333, Renode monitor on :1234). `debug_init_cmds` mirror PlatformIO's built-in Renode config. To debug real hardware, delete the `debug_*` lines so PlatformIO falls back to ST-Link. `pio debug` rebuilds with `build_type = debug` into the same `.pio/build/nucleo_f401re/` directory.
+
+### Simulator (`firmware/sim/`)
+- `nucleo_f401re.repl`: Renode has no F401 model, so this reuses `platforms/cpus/stm32f4.repl` (F407) and adds LD2 on PA5, B1 on PC13 (inverted), and 84 MHz SysTick/TIM5. Without the 84 MHz override, Mbed's microsecond ticker runs about 8x slow. Peripherals beyond GPIO, timers and UART may not match a real F401.
+- `machine.resc` is the shared setup: create the machine, load the `.repl`, `LoadELF $elf` in a `reset` macro. `$elf ?=` defaults to the PlatformIO build output, and callers may set it first. `blinky.resc` (interactive), `debug.resc` (GDB server, CPU halted until GDB continues) and `board_view.py` all include it.
+- `board_view.py` (standard library only) starts Renode with `--disable-gui --port <free>` or attaches to one with `--attach [1234]`. It talks only through the monitor's telnet protocol: it polls `sysbus.gpioPortA.UserLED State` and `machine ElapsedVirtualTime`, sends `sysbus.gpioPortC.UserButton Press/Release` and `machine Reset`, and exposes USART2 through `emulation CreateServerSocketTerminal`. Renode's log goes to `.pio/board_view_renode.log`.
+- Renode 1.17.1 is installed at `~/.local/opt/renode`, with `renode` symlinked in `~/.local/bin`. The first run downloads an STM32F40x SVD, which is cached in `~/.config/renode`. WARNING lines about `rcc`, `flash_controller` and `nvic` are expected.
+- Testing debug from a non-interactive shell: `pio debug --interface=gdb` needs a TTY (it fails with `PermissionError` on stdin). Instead, start `renode --disable-gui --plain --port 1234 sim/debug.resc` and run `~/.platformio/packages/toolchain-gccarmnoneeabi/bin/arm-none-eabi-gdb -batch -x <script> .pio/build/nucleo_f401re/firmware.elf` with `target extended-remote localhost:3333` / `load` / `tbreak main` / `monitor start` / `continue`. GDB 8.3 hits an internal assertion on `kill` at the end of a batch session; that's harmless.
 
 ## Mobile app
 
-Open `mobile/` in Android Studio, or use Gradle from `mobile/`. There is no system `java`, so for the command line set `JAVA_HOME=/usr/local/android-studio/jbr` (Android Studio's bundled JDK 25). The SDK is user-owned at `~/Android/Sdk` (`local.properties`). Don't run Android Studio with sudo: an earlier root run left an SDK in `/root` and root-owned, 777-permission files in `mobile/`.
+Build in Android Studio, or with Gradle from `mobile/`. There's no system `java`, so set `JAVA_HOME=/usr/local/android-studio/jbr` (bundled JDK 25, which matches `gradle-daemon-jvm.properties`).
 ```sh
-./gradlew assembleDebug        # build
-./gradlew test                 # unit tests
-./gradlew connectedAndroidTest # instrumented tests (device/emulator)
-./gradlew test --tests "com.example.iot_project.ExampleUnitTest"   # single test class
+./gradlew assembleDebug
+./gradlew test                                                      # unit tests
+./gradlew test --tests "com.example.iot_project.ExampleUnitTest"    # single test class
+./gradlew connectedAndroidTest                                      # instrumented (device/emulator)
 ```
-Dependency versions live in `mobile/gradle/libs.versions.toml`. minSdk 24, compileSdk/targetSdk 37, AGP 9 (built-in Kotlin, so there is no separate `kotlin-android` plugin).
-
-`mobile/gradle.properties` turns on the build cache, configuration cache and parallel execution, and gives Gradle and Kotlin more heap. The build cache is the main win: a clean build takes about 3 s instead of about 10 s.
+- SDK: a user-owned SDK lives at `~/Android/Sdk` (platform 37, build-tools 36, platform-tools). Android Studio has been run as root. That rewrites `local.properties` to `sdk.dir=/root/Android/Sdk`, which the user account can't read, and leaves root-owned, mode-777 files in `mobile/`. If a command-line build can't find the SDK, check `local.properties`.
+- AGP 9 with built-in Kotlin, so there's no `kotlin-android` plugin. minSdk 24, compile/target SDK 37. Versions live in `gradle/libs.versions.toml`.
+- `gradle.properties` turns on the build cache (the main speedup: a clean build takes about 3 s instead of about 10 s), configuration cache, parallel execution, and larger Gradle/Kotlin daemon heaps.
