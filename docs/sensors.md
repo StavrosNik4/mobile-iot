@@ -66,7 +66,7 @@ PWM timers: **TIM1** = D2 D7 D8 D11 A3 · **TIM2** = D3 D6 D13 A0 A1 · **TIM3**
 | **DHT11** | temperature + humidity | 1 data wire, custom timing | 5V (data on D2–D12) | small driver (below) |
 | **NTC thermistor module** | temperature | analog | 3V3 | trivial + formula |
 | **Photoresistor (LDR)** | light level | analog | 3V3 | trivial |
-| **HC-SR04 ultrasonic** | distance 2–400 cm | trigger + echo pulse | **5V** (echo on D2–D12) | small |
+| **HC-SR04 ultrasonic** ✓ | distance 2–400 cm | trigger + echo pulse | **5V** (echo on D2–D12) | small, tested on board |
 | **HC-SR501 PIR** | motion (people) | digital | 5V (output is 3.3 V) | trivial |
 | **GY-521 (MPU-6050)** | acceleration, rotation, temperature | I2C | 3V3 or 5V | small (register reads) |
 | **Sound sensor** | loudness / clap | analog + digital | 3V3 | trivial |
@@ -193,7 +193,8 @@ AnalogIn light(A0);
 int light_percent() { return (int)(light.read() * 100.0f); }   // invert (100 - ...) if needed
 ```
 
-### HC-SR04 ultrasonic distance (37 kit L29, Starter kit L10)
+### HC-SR04 ultrasonic distance (37 kit L29, Starter kit L10) ✓ tested on board
+- **✓ Tested on the board on 2026-12-10** with Trig → D2 and Echo → D3, using the same logic in `firmware/src/main.cpp`. It read a steady 301–306 µs ≈ 5.2 cm.
 - 2–400 cm, about 3 mm resolution. Pins: VCC → **5V**, GND, `Trig` → any digital pin (3.3 V is enough), `Echo` → **D2–D12** (it outputs 5 V, so not A0–A5).
 - How it works: a 10 µs pulse on Trig, then Echo stays high for the sound's round trip. **cm = µs / 58.** Wait **≥ 60 ms** between measurements.
 ```cpp
@@ -338,4 +339,4 @@ They're all simple digital or analog modules that work with the section 4 patter
 
 - **Compiles:** every C++ snippet in this file was compiled together for the NUCLEO-F401RE with this project's `platformio.ini` (Mbed OS 5.15.6) on 2026-12-10, with no errors or warnings in our code.
 - **Runs in Renode:** the snippets ran in the simulator without crashing. `printf` with floats works, and the DHT11 and HC-SR04 code **time out cleanly** when no sensor is connected (they return `false` / `-1` instead of hanging).
-- **Not checked yet:** values from real sensors. Renode's ADC always reads 0, so the `ADC_TEMP`, NTC and LDR maths haven't been checked against real readings. Nothing has been tested on the board yet. When a sensor works there, add "✓ tested on board" next to it.
+- **Not checked yet:** values from real sensors. Renode's ADC always reads 0, so the `ADC_TEMP`, NTC and LDR maths haven't been checked against real readings. On the board, only the HC-SR04 has been tested so far. When another sensor works there, add "✓ tested on board" next to it.
