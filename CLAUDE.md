@@ -24,7 +24,8 @@ The class uses Mbed Studio 1.5.0 with Mbed OS 5, and code must still build there
 ```sh
 pio run                                   # build -> .pio/build/nucleo_f401re/firmware.{elf,bin}
 pio run -t clean
-pio run -t upload                         # flash over ST-Link (needs the board; often not available)
+./flash.sh [-m]                           # build + flash the real board (ST-Link, else copy .bin to NODE_F401RE drive); -m opens the monitor
+pio run -t upload                         # flash over ST-Link only (needs the board)
 pio device monitor                        # serial console, 9600 baud
 renode sim/blinky.resc                    # run firmware.elf in Renode (GUI monitor + USART2 window)
 python3 sim/board_view.py                 # run in Renode with a live tkinter drawing of the board
@@ -64,7 +65,7 @@ The course never shows Android BLE code; it covers only BLE/GATT theory. If the 
 The practicals use old Groovy `build.gradle` files with `kotlin-android`/`kapt`. Translate their dependencies into `gradle/libs.versions.toml` + `build.gradle.kts`; don't copy them verbatim.
 
 ### Build
-Build in Android Studio, or with Gradle from `mobile/`. There's no system `java`, so set `JAVA_HOME=/usr/local/android-studio/jbr` (bundled JDK 25, which matches `gradle-daemon-jvm.properties`).
+Build in Android Studio, or with Gradle from `mobile/`. There's no system `java`, so set `JAVA_HOME=/usr/local/android-studio/jbr` (bundled JDK 25, which matches `gradle-daemon-jvm.properties`). Also set `ANDROID_HOME=$HOME/Android/Sdk`: `local.properties` points at `/root/Android/Sdk`, and with `ANDROID_HOME` set the build works without editing it (verified).
 ```sh
 ./gradlew assembleDebug
 ./gradlew test                                                      # unit tests

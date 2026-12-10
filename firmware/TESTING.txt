@@ -76,9 +76,13 @@ B) WHEN YOU HAVE THE BOARD
        pio device list
    A USB drive called NODE_F401RE should also appear.
 
-2. Flash:
-       pio run -t upload
+2. Flash (quick way: build + flash in one step):
+       ./flash.sh          (or ./flash.sh -m to open the serial monitor afterwards)
+   It builds, flashes over ST-Link, and if that fails it copies firmware.bin
+   onto the NODE_F401RE drive by itself.
 
+   Manual way:
+       pio run -t upload
    If that fails, copy .pio/build/nucleo_f401re/firmware.bin onto the
    NODE_F401RE drive. This is the same way Mbed Studio flashes the board.
 

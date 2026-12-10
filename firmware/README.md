@@ -20,6 +20,7 @@ The `platform_packages` line in `platformio.ini` pins `framework-mbed @ 6.51506.
 ```sh
 cd firmware
 pio run                 # build
+./flash.sh              # build + flash the board (falls back to the USB drive); -m also opens the serial console
 pio run -t upload       # flash over ST-Link (board plugged in via USB)
 pio device monitor      # serial console, 9600 baud
 python3 sim/board_view.py   # run in the simulator and show the board
