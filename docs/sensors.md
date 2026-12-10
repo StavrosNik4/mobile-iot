@@ -194,7 +194,7 @@ int light_percent() { return (int)(light.read() * 100.0f); }   // invert (100 - 
 ```
 
 ### HC-SR04 ultrasonic distance (37 kit L29, Starter kit L10) ✓ tested on board
-- **✓ Tested on the board on 2026-12-10** with Trig → D2 and Echo → D3, using the same logic in `firmware/src/main.cpp`. It read a steady 301–306 µs ≈ 5.2 cm.
+- **✓ Tested on the board on 2026-12-10** with Trig → D2 and Echo → D3, using the same logic in `firmware/src/ultrasonic/main.cpp` (`./flash.sh ultrasonic -m`). It read a steady 301–306 µs ≈ 5.2 cm.
 - 2–400 cm, about 3 mm resolution. Pins: VCC → **5V**, GND, `Trig` → any digital pin (3.3 V is enough), `Echo` → **D2–D12** (it outputs 5 V, so not A0–A5).
 - How it works: a 10 µs pulse on Trig, then Echo stays high for the sound's round trip. **cm = µs / 58.** Wait **≥ 60 ms** between measurements.
 ```cpp

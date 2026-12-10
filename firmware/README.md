@@ -8,7 +8,9 @@ The `platform_packages` line in `platformio.ini` pins `framework-mbed @ 6.51506.
 
 | File | Purpose |
 |---|---|
-| `src/main.cpp` | The program (official Mbed OS 5 blinky) |
+| `src/<program>/main.cpp` | One folder per program: `blink/` (official Mbed OS 5 blinky), `ultrasonic/` (HC-SR04 distance). Only one is built at a time. Shared code can go in `src/common/`, which is always built. |
+| `flash.sh` | Build + flash a program: `./flash.sh ultrasonic` (`-m` serial monitor, `--sim` simulator, `-l` list) |
+| `scripts/select_program.py` | Chooses which `src/<program>/` is built (see "Programs" below) |
 | `platformio.ini` | Board, framework, pinned Mbed OS version, upload settings |
 | `.mbedignore` | Skips Mbed OS features we don't use (networking, BLE, storage...). This keeps builds fast and avoids a broken nanostack file in PlatformIO's OS 5 package. Remove a line if you need that feature. |
 | `TESTING.txt` | Step-by-step manual test checklist (with and without the board) |
@@ -20,7 +22,9 @@ The `platform_packages` line in `platformio.ini` pins `framework-mbed @ 6.51506.
 ```sh
 cd firmware
 pio run                 # build
-./flash.sh              # build + flash the board (falls back to the USB drive); -m also opens the serial console
+./flash.sh ultrasonic   # build + flash src/ultrasonic/ (falls back to the USB drive); -m also opens the serial console
+./flash.sh blink --sim  # build src/blink/ and run it in the simulator
+./flash.sh -l           # list the programs
 pio run -t upload       # flash over ST-Link (board plugged in via USB)
 pio device monitor      # serial console, 9600 baud
 python3 sim/board_view.py   # run in the simulator and show the board
@@ -32,3 +36,18 @@ pio debug -e nucleo_f401re_board --interface=gdb   # debug the real board over S
 If `pio` is not on your PATH, use `~/.platformio/penv/bin/pio`.
 
 If ST-Link upload fails, copy `.pio/build/nucleo_f401re/firmware.bin` onto the `NODE_F401RE` USB drive. This is the same drag-and-drop flashing that Mbed Studio does.
+
+## Programs
+
+Each folder in `src/` with a `main.cpp` is a separate program, so you can keep several (a blink test, a sensor test, the final BLE firmware) and choose one:
+
+- **`./flash.sh <name>`** builds and flashes that program. Switching takes a few seconds, because only the program's own files are recompiled.
+- **`PROGRAM=<name> pio run`** builds it with plain PlatformIO (add `-t upload` to flash too).
+- **With no name** (`./flash.sh`, `pio run`, VS Code's buttons), the build uses `custom_program` in `platformio.ini` (currently `blink`). Changing that line makes PlatformIO do one full rebuild (about 15 s).
+
+**To add a program**, create `src/<name>/main.cpp`. It shows up in `./flash.sh -l` straight away.
+
+The simulator checks (`board_view.py --selftest`, `TESTING.txt` A6–A7) expect the blinking LED, so run them with `blink`.
+
+**Mbed Studio** builds every `.cpp` in the project, so it would see several `main()` functions and fail to link. To open one program there, put only `src/<name>/` (and `src/common/`) into the Mbed Studio project.
+

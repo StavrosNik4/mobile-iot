@@ -21,7 +21,7 @@ A) WITHOUT THE BOARD (you can do this now)
 4. Clean rebuild (use this if anything acts strange):
        pio run -t clean && pio run
 
-5. Quick sanity test: put a typo in src/main.cpp (for example, remove a ";"),
+5. Quick sanity test: put a typo in src/blink/main.cpp (for example, remove a ";"),
    run `pio run` and check that it FAILS with an error pointing at main.cpp.
    Then undo the typo.
 
@@ -77,7 +77,9 @@ B) WHEN YOU HAVE THE BOARD
    A USB drive called NODE_F401RE should also appear.
 
 2. Flash (quick way: build + flash in one step):
-       ./flash.sh          (or ./flash.sh -m to open the serial monitor afterwards)
+       ./flash.sh blink         (or ./flash.sh ultrasonic -m to flash the distance
+                                 sensor program and open the serial monitor)
+   ./flash.sh -l lists the programs (one per folder in src/).
    It builds, flashes over ST-Link, and if that fails it copies firmware.bin
    onto the NODE_F401RE drive by itself.
 

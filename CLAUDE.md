@@ -72,7 +72,8 @@ The class uses Mbed Studio 1.5.0 with Mbed OS 5, and code must still build there
 ```sh
 pio run                                   # build -> .pio/build/nucleo_f401re/firmware.{elf,bin}
 pio run -t clean
-./flash.sh [-m]                           # build + flash the real board (ST-Link, else copy .bin to NODE_F401RE drive); -m opens the monitor
+./flash.sh [PROGRAM] [-m|--sim|-l]        # build + flash src/PROGRAM/ (ST-Link, else copy .bin to NODE_F401RE drive); -m monitor, --sim Renode, -l list
+PROGRAM=ultrasonic pio run                # build one program with plain pio
 pio run -t upload                         # flash over ST-Link only (needs the board)
 pio device monitor                        # serial console, 9600 baud
 renode sim/blinky.resc                    # run firmware.elf in Renode (GUI monitor + USART2 window)
@@ -84,6 +85,7 @@ pio debug -e nucleo_f401re_board --interface=gdb   # GDB on the real board over 
 There are no unit tests. Verify in this order: a successful build, then the headless simulator check (`--selftest`, or `renode --disable-gui --console --plain -e "include @sim/blinky.resc; pause; emulation RunFor \"00:00:03\"; quit"`), then the real board. Blinky should give LED changes about 500 ms apart in simulated time. `firmware/TESTING.txt` is the user-facing manual test checklist; keep it in sync when the workflow changes.
 
 ### Build configuration (non-obvious, don't "clean up")
+- **Programs:** each `src/<name>/main.cpp` is a separate program (`blink`, `ultrasonic`). `scripts/select_program.py` (pre-script) sets `SRC_FILTER` to `+<name/> +<common/>`. The name comes from the `PROGRAM` env var, or else `custom_program` in `[env]` (default `blink`). Use the env var to switch: it keeps the build cache, so a switch takes about 2 s. Editing `custom_program` changes the config checksum and causes one full rebuild (about 15 s). New programs need only a folder with a `main.cpp`. Shared code goes in `src/common/`. The sim self-test expects `blink`. Mbed Studio builds every `.cpp`, so there only one program folder can be in the project.
 - `platformio.ini` puts the shared settings in `[env]`. `[env:nucleo_f401re]` (the default, via `default_envs`) adds the Renode debug config, and `[env:nucleo_f401re_board]` debugs the real board over ST-Link and builds into `.pio/build/nucleo_f401re_board/`. `flash.sh` and the `sim/` scripts use the default env's output. Keep `default_envs`: without it `pio run` builds both envs, and `pio run -t upload` uploads twice.
 - `platform = ststm32 @ 20.1.0` is pinned (it brings GCC 9.2.1, `toolchain-gccarmnoneeabi @ 1.90201.191206`), so every machine gets the same toolchain.
 - `platformio.ini` pins `platform_packages = platformio/framework-mbed @ 6.51506.231105`. In PlatformIO's version scheme that is Mbed OS **5.15.6**. Without the pin, the build silently uses Mbed OS 6. The build log must show `framework-mbed @ 6.51506.231105 (5.15.6)`.

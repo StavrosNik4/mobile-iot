@@ -51,7 +51,7 @@ Check that everything works: `cd firmware && pio run && python3 sim/board_view.p
 cd firmware
 pio run                      # build
 python3 sim/board_view.py    # run in the simulator, with a picture of the board
-./flash.sh                   # build + flash the real board (plugged in over USB)
+./flash.sh ultrasonic        # build + flash one program to the real board (./flash.sh -l lists them)
 ```
 
 **Mobile app:** open the `mobile/` folder in Android Studio and press Run. See [`mobile/README.md`](mobile/README.md) for the command line.
