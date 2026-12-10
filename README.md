@@ -2,7 +2,7 @@
 
 A university project for the *Mobile IoT Programming* course: an **Android app** that talks to an **embedded firmware** running on an STM32 board. The exam asks for both parts and for them to work together, so every piece of code here has to be explainable with the course material.
 
-> Status: early setup. The firmware is a working blinky and the app is a template. The way the phone and the board will talk to each other is not decided yet.
+> Status: early setup. The firmware is a working blinky (tested on the board) and the app is still a template. The phone and the board will talk over **Bluetooth Low Energy**. The BLE hardware for the board and the data format are still to be decided (see the BLE section in [`CLAUDE.md`](CLAUDE.md)).
 
 ## What's in here
 
@@ -10,8 +10,8 @@ A university project for the *Mobile IoT Programming* course: an **Android app**
 |---|---|---|---|
 | [`firmware/`](firmware/) | Code for the **NUCLEO-F401RE** board | C++, Mbed OS 5, PlatformIO, Renode simulator | [`firmware/README.md`](firmware/README.md) |
 | [`mobile/`](mobile/) | The Android app | Kotlin, Android Studio, Gradle | [`mobile/README.md`](mobile/README.md) |
-| `docs/` | Scratch notes | | |
-| `slides/` | Course PDFs and the course-scope notes (git-ignored, not in the repo) | | Ask a team member |
+| [`docs/`](docs/) | Course-scope notes ([`slides.md`](docs/slides.md)), the lab sensor guide ([`sensors.md`](docs/sensors.md)) and scratch notes ([`notes.md`](docs/notes.md)) | | Read the first two before adding app features or wiring sensors |
+| `slides/`, `guides/` | Course PDFs and the lab's sensor-kit PDFs (git-ignored, not in the repo) | | Ask a team member |
 
 ## Setting up a new machine
 
@@ -22,7 +22,7 @@ These steps are for Linux (Ubuntu). You only need the tools for the part you wor
    ```sh
    mkdir -p ~/.local/bin && ln -s ~/.platformio/penv/bin/pio ~/.local/bin/pio
    ```
-   Don't `apt install platformio`, because that version is too old and crashes. You don't download anything else by hand: the first `pio run` fetches the pinned platform (`ststm32 @ 20.1.0`), the compiler and Mbed OS 5.15.6.
+   If `~/.local/bin` didn't exist before, log out and back in so it's on your PATH. Don't `apt install platformio`, because that version is too old and crashes. You don't download anything else by hand: the first `pio run` fetches the pinned platform (`ststm32 @ 20.1.0`), the compiler and Mbed OS 5.15.6.
 2. **USB access to the board** (ST-Link), so you can flash and debug without `sudo`:
    ```sh
    curl -fsSL https://raw.githubusercontent.com/platformio/platformio-core/develop/platformio/assets/system/99-platformio-udev.rules | sudo tee /etc/udev/rules.d/99-platformio-udev.rules
@@ -59,7 +59,7 @@ python3 sim/board_view.py    # run in the simulator, with a picture of the board
 ## Rules that are easy to miss
 
 - **Firmware must stay on Mbed OS 5** (not 6), because the course uses Mbed Studio 1.5.0 with OS 5 and the code must build there too. `platformio.ini` pins the version; don't remove that pin.
-- **The app should only use what the course taught**: XML/Views, View Binding, RecyclerView, intents, Fragments + Navigation, ViewModel + LiveData, coroutines, Retrofit + Moshi, Coil, and JUnit. Check with the team before adding other libraries such as Room, Flow, Hilt or Ktor.
+- **The app should only use what the course taught**: XML/Views, View Binding, RecyclerView, intents, Fragments + Navigation, ViewModel + LiveData, coroutines, Retrofit + Moshi, Coil, and JUnit. Check with the team before adding other libraries such as Room, Flow, Hilt or Ktor. The app started from a **Compose** template, and whether to switch to XML (as in the course) or keep Compose **is still open**. Agree on it before building screens.
 - Each folder is its own project. Open `firmware/` in VS Code (for PlatformIO) and `mobile/` in Android Studio, not the repo root.
 
 [`CLAUDE.md`](CLAUDE.md) has the full technical notes: build quirks, simulator details and toolchain paths.

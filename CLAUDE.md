@@ -11,7 +11,14 @@ A university mobile IoT project with two independent parts:
 
 The course exam needs an Android app and a firmware that **interact**, and you must be able to explain both.
 
-`slides/` (git-ignored) holds the course PDFs: lectures `1`–`5` and `Practical class 01`–`16`. The local copies have had their password removed. If a fresh download from the course site is locked, ask the user for the password, which is not stored in the repo. To read them, use pymupdf from the git-ignored `.venv`: `.venv/bin/python -I`, then `doc = pymupdf.open(path); page.get_text()`. Some pages are images only; render them with `page.get_pixmap(dpi=60).save(...)` and look at the result. `slides/notes.md` is the summary of what the course teaches for the mobile side. It is git-ignored along with the rest of `slides/`, so it exists only on this machine.
+`docs/` (git-tracked) holds the project's own notes:
+- `slides.md`: what the course slides teach for the mobile side, i.e. the allowed toolset (see "Mobile app" below).
+- `sensors.md`: the lab sensors on the Nucleo (see `guides/` below).
+- `notes.md`: the team's free-form scratch notes. Don't restructure it unless asked.
+
+`slides/` (git-ignored) holds the course PDFs: lectures `1`–`5` and `Practical class 01`–`16`. The local copies have had their password removed. If a fresh download from the course site is locked, ask the user for the password, which is not stored in the repo. To read them, use pymupdf from the git-ignored `.venv`: `.venv/bin/python -I`, then `doc = pymupdf.open(path); page.get_text()`. Some pages are images only; render them with `page.get_pixmap(dpi=60).save(...)` and look at the result. `docs/slides.md` (git-tracked) is the summary of what the course teaches for the mobile side.
+
+`guides/` (also git-ignored, so local only) holds the lab's Elegoo sensor-kit PDFs, which are written for an Arduino UNO. **`docs/sensors.md`** (git-tracked) translates them to the NUCLEO-F401RE + Mbed OS 5. It has a pin/PWM-timer table, 3.3 V rules, and tested-to-compile code for each module. Read it before wiring a sensor or writing sensor code, and mark a sensor "✓ tested on board" there once it works on the real board.
 
 ## Phone ↔ board link: Bluetooth Low Energy
 
@@ -95,7 +102,7 @@ There are no unit tests. Verify in this order: a successful build, then the head
 ## Mobile app
 
 ### Hard constraint: stay within the course scope
-`slides/notes.md` lists the Kotlin and Android features the course taught. Use only those, so the student can explain every line at the exam. Before adding a library, API or pattern, check that it's in the "Allowed toolset" section. If it isn't (for example Room, Flow/StateFlow, Hilt, Ktor, WorkManager), propose it to the user and wait for approval. Prefer the course's patterns:
+`docs/slides.md` lists the Kotlin and Android features the course taught. Use only those, so the student can explain every line at the exam. Before adding a library, API or pattern, check that it's in the "Allowed toolset" section. If it isn't (for example Room, Flow/StateFlow, Hilt, Ktor, WorkManager), propose it to the user and wait for approval. Prefer the course's patterns:
 - View Binding, RecyclerView + Adapter/ViewHolder
 - Intents, Fragments + Navigation/Safe Args
 - ViewModel + LiveData, `viewModelScope.launch` coroutines
@@ -104,7 +111,7 @@ There are no unit tests. Verify in this order: a successful build, then the head
 
 The course never shows Android BLE code; it covers only BLE/GATT theory. The app still needs that code for the board link, so keep it minimal and follow "Phone ↔ board link" above.
 
-**Open decision on the UI toolkit:** the course uses XML layouts + Views only, but `mobile/` is currently a Jetpack Compose template. The user hasn't chosen between migrating to XML Views and keeping Compose for the UI. Ask which toolkit to use before building new screens, and don't migrate on your own. The trade-offs are in `slides/notes.md`.
+**Open decision on the UI toolkit:** the course uses XML layouts + Views only, but `mobile/` is currently a Jetpack Compose template. The user hasn't chosen between migrating to XML Views and keeping Compose for the UI. Ask which toolkit to use before building new screens, and don't migrate on your own. The trade-offs are in `docs/slides.md`.
 
 The practicals use old Groovy `build.gradle` files with `kotlin-android`/`kapt`. Translate their dependencies into `gradle/libs.versions.toml` + `build.gradle.kts`; don't copy them verbatim.
 
