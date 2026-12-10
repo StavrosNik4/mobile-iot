@@ -11,7 +11,48 @@ A university mobile IoT project with two independent parts:
 
 The course exam needs an Android app and a firmware that **interact**, and you must be able to explain both.
 
-`slides/` (git-ignored) holds the course PDFs: lectures `1`–`5` and `Practical class 01`–`16`. Most are password-protected, and the password is not stored in the repo, so ask the user for it. To read them, use pymupdf from the git-ignored `.venv`: `.venv/bin/python -I`, then `doc = pymupdf.open(path); doc.authenticate(pw); page.get_text()`. Some pages are images only; render them with `page.get_pixmap(dpi=60).save(...)` and look at the result. `slides/notes.md` is the summary of what the course teaches for the mobile side. It is git-ignored along with the rest of `slides/`, so it exists only on this machine.
+`slides/` (git-ignored) holds the course PDFs: lectures `1`–`5` and `Practical class 01`–`16`. The local copies have had their password removed. If a fresh download from the course site is locked, ask the user for the password, which is not stored in the repo. To read them, use pymupdf from the git-ignored `.venv`: `.venv/bin/python -I`, then `doc = pymupdf.open(path); page.get_text()`. Some pages are images only; render them with `page.get_pixmap(dpi=60).save(...)` and look at the result. `slides/notes.md` is the summary of what the course teaches for the mobile side. It is git-ignored along with the rest of `slides/`, so it exists only on this machine.
+
+## Phone ↔ board link: Bluetooth Low Energy
+
+The link will be **BLE** (decided 2026-12-10). Lecture 4, "Communication Protocols", pages 10–18, covers it, but only the theory. Still undecided: which BLE shield or module goes on the board (the F401RE has no radio), the Mbed BLE library, and whether the professor gives Android sample code. When those are known, update this section.
+
+### Course concepts (the exam asks about these, so use the same terms in code and comments)
+- **BLE vs Classic Bluetooth**: they are separate radios and can't talk to each other, though one device can have both. BLE trades bandwidth for power. It draws 0.01–0.5 W against Classic's 1 W reference, with a peak current under 15 mA. Air rate is 125 kbit/s–2 Mbit/s, application throughput 0.27–1.37 Mbit/s, and range is under 100 m. Security is AES-128 CCM. BLE can't carry voice.
+- **Discovery**: the advertiser sends `ADV_IND` packets on the 3 advertising channels (37, 38, 39) once per *advertising interval*, plus a random delay of 0–10 ms to avoid repeated collisions. The scanner listens for a *scan window* once every *scan interval*. Because of this, how long discovery takes is random, and it depends on those three parameters.
+- **Connection**: scanner → initiator sends `CONNECT_REQ` → advertiser replies `CONNECT_RSP`. After that, the initiator is the **GAP Central / GATT Client** (master) and the advertiser is the **GAP Peripheral / GATT Server** (slave).
+- **Stack**: Controller (PHY, Link Layer) ↔ HCI ↔ Host (L2CAP, then ATT + SMP, then GATT + GAP) ↔ Application.
+- **GATT**:
+  - The *server* holds the data. The *client* starts requests.
+  - A *characteristic* is one value, a *service* is a group of related characteristics, and a *descriptor* is metadata about a characteristic (for example units or min/max).
+  - Services, characteristics and descriptors are all *attributes*, and each one is identified by a **UUID**. The SIG reserves the range `xxxxxxxx-0000-1000-8000-00805F9B34FB` for standard attributes, and anything custom uses a random 128-bit UUID.
+  - The client discovers what the server offers with commands: all primary services, a service by UUID, characteristics of a service, a characteristic by UUID, and the descriptors of a characteristic.
+- **Notification vs indication**: the server pushes a value when it changes, so the client doesn't have to poll, and the server's radio can stay off between updates. An *indication* is the same thing, but the client must confirm it received it.
+
+### Design rules for this project
+- **The board is the Peripheral/Server and the phone is the Central/Client.** The board advertises and owns all characteristics. The phone scans, connects, discovers services, and then reads, writes or subscribes.
+- Values from the board (sensor readings, button presses) go in **notify** characteristics; don't have the phone poll for them. Commands from the phone (LED on/off and so on) go in **writable** characteristics. Use indications only when delivery has to be confirmed.
+- **Define the GATT table once.** Write the service and characteristic UUIDs, their properties, and their byte format in one table (put it in this file once it exists). Copy it exactly into both the firmware and the app. Custom UUIDs must be random 128-bit values outside the SIG base. Standard SIG ones are fine when they fit, for example Environmental Sensing service `0x181A` with the Temperature characteristic `0x2A6E`, or Battery `0x180F`/`0x2A19`.
+- Write the **byte format** down exactly: type, size, scaling and endianness. BLE uses little-endian. For example: "int16 LE, hundredths of °C". Firmware and app bugs often come from disagreeing about this.
+- To get notifications, the client must write `0x0001` to the characteristic's **CCCD**, the Client Characteristic Configuration Descriptor `0x2902`. The firmware has to add that descriptor to every notify characteristic (Mbed's BLE API does this automatically for NOTIFY properties). The slides don't cover this, but nothing works without it.
+- **Test with nRF Connect first.** It's a free phone app from Nordic that scans, connects, and reads/writes/subscribes to any characteristic. Check the firmware's GATT table with it before the app exists, so failures can be traced to one side.
+
+### Firmware side
+- `.mbedignore` currently excludes BLE (`mbed-os/features/FEATURE_BLE/*`) and, on a separate line, `mbed-os/features/nanostack/*`. Enabling BLE means removing the BLE line and fixing the build. Leave the nanostack line in unless the BLE build actually needs it, because that package is missing a header. The shield's driver library has to work with Mbed OS 5.15. Use the Mbed OS 5 BLE API (`BLE::Instance()`, `GattService`, `GattCharacteristic`, `ble.gap()` advertising), not the OS 6 one.
+- **Renode can't simulate the BLE shield.** BLE code is tested only on the real board, using `./flash.sh`. Keep the sensor and actuator logic separate from the BLE code so it can still run in the simulator.
+
+### App side
+- None of this Android code is in the course, so keep it minimal and explain it in GATT terms:
+  - `BluetoothManager` → `BluetoothAdapter` → `BluetoothLeScanner` (filter by the service UUID)
+  - `device.connectGatt(...)`, then a `BluetoothGattCallback`: `onConnectionStateChange` → `discoverServices()` → `onServicesDiscovered` → read/write → `setCharacteristicNotification` + CCCD write → `onCharacteristicChanged`
+- **Permissions** (runtime permission requests aren't in the course either, but they're required):
+  - API 31+ (Android 12+): `BLUETOOTH_SCAN` and `BLUETOOTH_CONNECT`, requested at runtime.
+  - API ≤ 30: `BLUETOOTH`, `BLUETOOTH_ADMIN` and `ACCESS_FINE_LOCATION`, because scanning needs location on those versions.
+  - minSdk is 24, so the manifest needs both sets, using `android:maxSdkVersion="30"` on the old ones.
+- **Android allows only one GATT operation at a time.** Wait for each callback before starting the next read, write or descriptor write.
+- API 33 added new `writeCharacteristic`/`writeDescriptor`/`onCharacteristicChanged` overloads and deprecated the old ones. minSdk is 24, so either the old ones or a version check is needed.
+- GATT callbacks run on a background thread. Use `LiveData.postValue(...)` from a ViewModel, which is the course pattern, instead of `.value =`.
+- BLE needs a **real phone**; the emulator isn't enough.
 
 ## Firmware
 
@@ -58,7 +99,7 @@ There are no unit tests. Verify in this order: a successful build, then the head
 - Retrofit + Moshi, Coil
 - JUnit 4 unit tests
 
-The course never shows Android BLE code; it covers only BLE/GATT theory. If the phone↔board link needs it, keep it minimal and tie it to GATT terms (service, characteristic, notification).
+The course never shows Android BLE code; it covers only BLE/GATT theory. The app still needs that code for the board link, so keep it minimal and follow "Phone ↔ board link" above.
 
 **Open decision on the UI toolkit:** the course uses XML layouts + Views only, but `mobile/` is currently a Jetpack Compose template. The user hasn't chosen between migrating to XML Views and keeping Compose for the UI. Ask which toolkit to use before building new screens, and don't migrate on your own. The trade-offs are in `slides/notes.md`.
 
