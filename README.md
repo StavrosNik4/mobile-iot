@@ -13,6 +13,37 @@ A university project for the *Mobile IoT Programming* course: an **Android app**
 | `docs/` | Scratch notes | | |
 | `slides/` | Course PDFs and the course-scope notes (git-ignored, not in the repo) | | Ask a team member |
 
+## Setting up a new machine
+
+These steps are for Linux (Ubuntu). You only need the tools for the part you work on.
+
+**Firmware**
+1. **PlatformIO:** install VS Code and its **PlatformIO IDE** extension. The extension installs PlatformIO Core in `~/.platformio`. To use `pio` in a terminal too, add it to your PATH:
+   ```sh
+   mkdir -p ~/.local/bin && ln -s ~/.platformio/penv/bin/pio ~/.local/bin/pio
+   ```
+   Don't `apt install platformio`, because that version is too old and crashes. You don't download anything else by hand: the first `pio run` fetches the pinned platform (`ststm32 @ 20.1.0`), the compiler and Mbed OS 5.15.6.
+2. **USB access to the board** (ST-Link), so you can flash and debug without `sudo`:
+   ```sh
+   curl -fsSL https://raw.githubusercontent.com/platformio/platformio-core/develop/platformio/assets/system/99-platformio-udev.rules | sudo tee /etc/udev/rules.d/99-platformio-udev.rules
+   sudo udevadm control --reload-rules && sudo udevadm trigger
+   ```
+   Unplug and replug the board afterwards.
+3. **Renode 1.17.1** (the simulator) must be in `~/.local/opt/renode`, because `platformio.ini` looks for it there:
+   ```sh
+   mkdir -p ~/.local/opt/renode
+   curl -fL https://github.com/renode/renode/releases/download/v1.17.1/renode-1.17.1.linux-portable.tar.gz | tar -xz --strip-components=1 -C ~/.local/opt/renode
+   ln -s ~/.local/opt/renode/renode ~/.local/bin/renode
+   ```
+4. **tkinter** for the board picture (`sim/board_view.py`): `sudo apt install python3-tk`.
+
+Check that everything works: `cd firmware && pio run && python3 sim/board_view.py --selftest 3`. The last line should be `LED toggles: 6` or `7`.
+
+**Mobile app**
+1. **Android Studio** (a recent version: the project uses AGP 9). Install it somewhere your user owns and **never run it with `sudo`**. It comes with its own JDK.
+2. In Android Studio's SDK Manager, install **SDK Platform 37**.
+3. To test on a phone (BLE needs a real one), turn on USB debugging on the phone. If `adb devices` says `no permissions`, run `sudo apt install android-sdk-platform-tools-common`, then replug the phone.
+
 ## Quick start
 
 **Firmware** (you don't need the board, because there's a simulator):

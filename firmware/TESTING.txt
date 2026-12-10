@@ -90,6 +90,15 @@ B) WHEN YOU HAVE THE BOARD
    500 ms on and 500 ms off. Press the black RESET button and it should
    start blinking again.
 
-4. Serial console (for when you add printf later):
+4. Debug on the real board (breakpoints and variables, same as A8 but on the
+   board itself):
+   In VS Code: Run and Debug > pick "PIO Debug (nucleo_f401re_board)" > play.
+   Terminal alternative:  pio debug -e nucleo_f401re_board --interface=gdb
+   It stops at main(). F10 steps over a line; each `led = !led;` really
+   switches LD2. The first run takes longer, because it builds a separate
+   debug copy. Afterwards the board keeps the debug build. Run ./flash.sh
+   to put the normal build back.
+
+5. Serial console (for when you add printf later):
        pio device monitor
    The baud rate is 9600. Press Ctrl+C to exit.

@@ -25,6 +25,8 @@ pio run -t upload       # flash over ST-Link (board plugged in via USB)
 pio device monitor      # serial console, 9600 baud
 python3 sim/board_view.py   # run in the simulator and show the board
 pio debug --interface=gdb   # debug in the simulator (or VS Code: Run and Debug > PIO Debug)
+pio debug -e nucleo_f401re_board --interface=gdb   # debug the real board over ST-Link
+                                                   # (VS Code: "PIO Debug (nucleo_f401re_board)")
 ```
 
 If `pio` is not on your PATH, use `~/.platformio/penv/bin/pio`.
