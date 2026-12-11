@@ -1,6 +1,9 @@
 # Firmware: NUCLEO-F401RE
 
-Mbed OS **5.15.6** blinky, built with [PlatformIO](https://platformio.org) instead of Mbed Studio. Mbed Studio does not run reliably on Linux, and this project gives the same result.
+Firmware for the NUCLEO-F401RE, built with [PlatformIO](https://platformio.org) instead of Mbed Studio (Mbed Studio doesn't run reliably on Linux).
+
+- **Mbed OS 6 is the main target**: [`ble/`](ble/README.md) is a separate Mbed OS 6.17 project, and the final BLE + sensor firmware will be built there.
+- **Mbed OS 5.15.6** (this folder's `platformio.ini` + `src/`) is kept working as a fallback, with the `blink` and `ultrasonic` programs.
 
 The `platform_packages` line in `platformio.ini` pins `framework-mbed @ 6.51506.231105`, which is Mbed OS 5.15.6. Keep it pinned: without it PlatformIO uses Mbed OS 6, and OS 6 changes APIs such as `wait()` and `ThisThread::sleep_for`.
 

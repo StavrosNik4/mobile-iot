@@ -8,7 +8,7 @@ A university project for the *Mobile IoT Programming* course: an **Android app**
 
 | Folder | What it is | Tech | Start here |
 |---|---|---|---|
-| [`firmware/`](firmware/) | Code for the **NUCLEO-F401RE** board | C++, Mbed OS 5, PlatformIO, Renode simulator | [`firmware/README.md`](firmware/README.md) |
+| [`firmware/`](firmware/) | Code for the **NUCLEO-F401RE** board | C++, Mbed OS 6 (+ Mbed OS 5 fallback), PlatformIO, Renode simulator | [`firmware/README.md`](firmware/README.md) |
 | [`mobile/`](mobile/) | The Android app | Kotlin, Android Studio, Gradle | [`mobile/README.md`](mobile/README.md) |
 | [`docs/`](docs/) | Course-scope notes ([`slides.md`](docs/slides.md)), the lab sensor guide ([`sensors.md`](docs/sensors.md)) and scratch notes ([`notes.md`](docs/notes.md)) | | Read the first two before adding app features or wiring sensors |
 | `slides/`, `guides/` | Course PDFs and the lab's sensor-kit PDFs (git-ignored, not in the repo) | | Ask a team member |
@@ -59,7 +59,7 @@ python3 sim/board_view.py    # run in the simulator, with a picture of the board
 
 ## Rules that are easy to miss
 
-- **Firmware must stay on Mbed OS 5** (not 6), because the course uses Mbed Studio 1.5.0 with OS 5 and the code must build there too. `platformio.ini` pins the version; don't remove that pin.
+- **The firmware targets Mbed OS 6** (the BLE shield's driver and the course's BLE example need it). The new work lives in OS 6 projects such as [`firmware/ble/`](firmware/ble/). The older **Mbed OS 5** project (`firmware/src/`) is kept as a fallback in case the course requires OS 5, so don't break it. Each `platformio.ini` pins its Mbed OS version; don't remove those pins.
 - **The app should only use what the course taught**: XML/Views, View Binding, RecyclerView, intents, Fragments + Navigation, ViewModel + LiveData, coroutines, Retrofit + Moshi, Coil, and JUnit. Check with the team before adding other libraries such as Room, Flow, Hilt or Ktor. The app started from a **Compose** template, and whether to switch to XML (as in the course) or keep Compose **is still open**. Agree on it before building screens.
 - Each folder is its own project. Open `firmware/` in VS Code (for PlatformIO) and `mobile/` in Android Studio, not the repo root.
 

@@ -6,10 +6,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A university mobile IoT project with two independent parts:
 
-- `firmware/`: C++ firmware for the **NUCLEO-F401RE** board on **Mbed OS 5**, built with PlatformIO and runnable in the Renode simulator.
+- `firmware/`: C++ firmware for the **NUCLEO-F401RE** board, built with PlatformIO. The main target is **Mbed OS 6** (`firmware/ble/`). An **Mbed OS 5** project (`firmware/src/`, runnable in the Renode simulator) is kept as a fallback.
 - `mobile/`: Android app (Kotlin, Jetpack Compose, Gradle Kotlin DSL, package `com.example.iot_project`).
 
 The course exam needs an Android app and a firmware that **interact**, and you must be able to explain both.
+
+**Project decisions (2026-12-11):**
+- **Minimum scope: one sensor + one actuator**, linked to the app over BLE. Build up from there by trial and error in the lab. Don't plan for many features up front.
+- **Sensors:** all the lab's Elegoo kit modules are available (`docs/sensors.md`). There's no need to use many, or the most advanced ones: prefer simple, reliable modules.
+- **Sample code:** the course's BLE example is `BLE_GattServer_CharacteristicUpdates/` (firmware only, no Android code). The user can download more examples from the course page: ask for them when they would help, instead of guessing.
+- **Test phone:** no specific Android version. Keep the app's current minSdk 24 / target 37.
 
 `docs/` (git-tracked) holds the project's own notes:
 - `slides.md`: what the course slides teach for the mobile side, i.e. the allowed toolset (see "Mobile app" below).
@@ -58,8 +64,8 @@ Device name `IoT-Nucleo`. Each characteristic has a User Description (`0x2901`) 
 - **Test with nRF Connect first.** It's a free phone app from Nordic that scans, connects, and reads/writes/subscribes to any characteristic. Check the firmware's GATT table with it before the app exists, so failures can be traced to one side.
 
 ### Firmware side
-- **BLE code lives in `firmware/ble/`, a separate PlatformIO project on Mbed OS 6.17** (`framework-mbed @ 6.61700.231105`, the closest to the lab's 6.16 that PlatformIO offers). It's the one exception to the "Mbed OS 5 only" rule, and OS 6 APIs (chrono literals, `BUTTON1` instead of `USER_BUTTON`, `ble::GattServer::EventHandler`) are fine there. It's separate because PlatformIO reads one `mbed_app.json`/`.mbedignore` per project (`$PROJECT_DIR`), and BLE needs `mbed_app.json` (`components_add: BlueNRG_MS`, `features_add: BLE`, `extra_labels_add: CORDIO`). The OS 6 build needs no `.mbedignore`; a full build takes about 85 s, and later builds take seconds. It reuses `../scripts/py3_compat.py`.
-- **Open issue:** the final firmware needs BLE + sensors in **one** program, so it can only use one Mbed OS version. The user chose to keep blink/ultrasonic on OS 5 for now. Moving sensor code into the OS 6 project will need small ports (`Serial` → `printf`, `USER_BUTTON` → `BUTTON1`).
+- **BLE code lives in `firmware/ble/`, a separate PlatformIO project on Mbed OS 6.17** (`framework-mbed @ 6.61700.231105`, the closest to the lab's 6.16 that PlatformIO offers). It's the main (Mbed OS 6) project, and OS 6 APIs (chrono literals, `BUTTON1` instead of `USER_BUTTON`, `ble::GattServer::EventHandler`) are fine there. It's separate because PlatformIO reads one `mbed_app.json`/`.mbedignore` per project (`$PROJECT_DIR`), and BLE needs `mbed_app.json` (`components_add: BlueNRG_MS`, `features_add: BLE`, `extra_labels_add: CORDIO`). The OS 6 build needs no `.mbedignore`; a full build takes about 85 s, and later builds take seconds. It reuses `../scripts/py3_compat.py`.
+- **Mbed OS 6 is the main target (decided 2026-12-11).** The final firmware (BLE + sensors in one program) is built on **Mbed OS 6**, like the course's BLE example. The OS 5 project (`firmware/` + `src/blink`, `src/ultrasonic`) stays as a **fallback**, so the user can go back if the course turns out to require OS 5. Don't delete or break it. Sensor code moved into OS 6 needs small ports (`Serial` → `printf`, `USER_BUTTON` → `BUTTON1`, and no `%f` in the default minimal printf).
 - The OS 5 project's `.mbedignore` still excludes `mbed-os/features/FEATURE_BLE/*` and `nanostack`, and that's fine: OS 5 doesn't do BLE here.
 - **Renode can't simulate the BLE shield.** BLE code is tested only on the real board, using `./flash.sh ble` (`--sim` is refused). Keep the sensor and actuator logic separate from the BLE code so it can still run in the simulator.
 
@@ -82,8 +88,10 @@ Device name `IoT-Nucleo`. Each characteristic has a User Description (`0x2901`) 
 
 ## Firmware
 
-### Hard constraint: Mbed OS 5, not 6
-The class uses Mbed Studio 1.5.0 with Mbed OS 5, and code must still build there. Use OS 5 APIs such as `thread_sleep_for(ms)`, `wait_ms()` and `ThisThread::sleep_for(uint32_t ms)`. Don't use OS 6 APIs such as chrono literals (`500ms`), `ThisThread::sleep_for(chrono)` or `BufferedSerial`. Mbed Studio is unreliable on Linux, so the project uses **PlatformIO** instead. **Exception:** `firmware/ble/` is a separate Mbed OS 6.17 project, because the BLE shield's driver needs OS 6 (see "Phone ↔ board link").
+### Mbed OS versions: 6 is the main target, 5 is kept as a fallback
+Decided 2026-12-11. The BLE shield's driver and the course's BLE example need **Mbed OS 6**, so new firmware work (the final BLE + sensor program) goes into an **OS 6 project** (currently `firmware/ble/`, Mbed OS 6.17). Mbed Studio is unreliable on Linux, so both projects use **PlatformIO**.
+
+The **OS 5 project** (`firmware/platformio.ini` + `src/<program>/`, Mbed OS 5.15.6) stays **working and untouched**, so the user can switch back if the course requires OS 5. Code in it must keep using OS 5 APIs: `thread_sleep_for(ms)`, `wait_ms()`, `ThisThread::sleep_for(uint32_t ms)`, `Serial`, `USER_BUTTON`. Don't use OS 6 APIs there: no chrono literals (`500ms`), no `ThisThread::sleep_for(chrono)`, no `BufferedSerial`. In OS 6 projects those OS 6 APIs are fine.
 
 `pio` must resolve to `~/.local/bin/pio`, a symlink to `~/.platformio/penv/bin/pio` (PlatformIO 6.2). `/usr/bin/pio` is a broken apt package (PlatformIO 4.3.4) that crashes with `AttributeError: ... resultcallback`. If a shell hits it, run `hash -r` or call `~/.platformio/penv/bin/pio` directly. No virtualenv is needed.
 
