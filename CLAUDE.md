@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A university mobile IoT project with two independent parts:
 
-- `firmware/`: C++ firmware for the **NUCLEO-F401RE** board, built with PlatformIO. The main target is **Mbed OS 6** (`firmware/ble/`). An **Mbed OS 5** project (`firmware/src/`, runnable in the Renode simulator) is kept as a fallback.
+- `firmware/`: C++ firmware for the **NUCLEO-F401RE** board, built with PlatformIO. The main target is **Mbed OS 6**: the BLE programs `firmware/ble/` and `firmware/ble_rgb/`, each a separate PlatformIO project. An **Mbed OS 5** project (`firmware/src/`, runnable in the Renode simulator) is kept as a fallback.
 - `mobile/`: Android app (Kotlin, Jetpack Compose, Gradle Kotlin DSL, package `com.example.iot_project`).
 
 The course exam needs an Android app and a firmware that **interact**, and you must be able to explain both.
@@ -24,7 +24,7 @@ The course exam needs an Android app and a firmware that **interact**, and you m
 
 `slides/` (git-ignored) holds the course PDFs: lectures `1`–`5` and `Practical class 01`–`16`. The local copies have had their password removed. If a fresh download from the course site is locked, ask the user for the password, which is not stored in the repo. To read them, use pymupdf from the git-ignored `.venv`: `.venv/bin/python -I`, then `doc = pymupdf.open(path); page.get_text()`. Some pages are images only; render them with `page.get_pixmap(dpi=60).save(...)` and look at the result. `docs/slides.md` (git-tracked) is the summary of what the course teaches for the mobile side.
 
-`guides/` (also git-ignored, so local only) holds the lab's Elegoo sensor-kit PDFs, which are written for an Arduino UNO. **`docs/sensors.md`** (git-tracked) translates them to the NUCLEO-F401RE + Mbed OS 5. It has a pin/PWM-timer table, 3.3 V rules, and tested-to-compile code for each module. Read it before wiring a sensor or writing sensor code, and mark a sensor "✓ tested on board" there once it works on the real board.
+`guides/` (also git-ignored, so local only) holds the lab's Elegoo sensor-kit PDFs, which are written for an Arduino UNO. **`docs/sensors.md`** (git-tracked) translates them to the NUCLEO-F401RE. It has a pin/PWM-timer table, the pins the BLE shield takes, 3.3 V rules, code for each module, and (section 8) the **resistor colour code and LED resistor values at 3.3 V**. Read it before wiring a sensor or writing sensor code, and mark a sensor "✓ tested on board" there once it works on the real board. Its snippets were compiled for **Mbed OS 5**. In an OS 6 project, port them as described under "Firmware → Mbed OS 6 gotchas".
 
 ## Phone ↔ board link: Bluetooth Low Energy
 
@@ -32,16 +32,23 @@ The link will be **BLE** (decided 2026-12-10). Lecture 4, "Communication Protoco
 
 **Hardware and library (decided 2026-12-11):** the lab uses ST's **X-NUCLEO-IDB05A1** shield (BlueNRG-MS) on top of the Nucleo. Its driver is Mbed OS 6's `COMPONENT_BlueNRG_MS`, which **Mbed OS 5.15 doesn't have**. The lab's example `BLE_GattServer_CharacteristicUpdates/` (repo root, git-ignored, 1.5 GB because it bundles its own copy of Mbed OS) uses **Mbed OS 6.16**. The shield takes **D3 (SPI SCK), D7 (reset), D11 (MOSI), D12 (MISO), A0 (IRQ) and A1 (CS)**. D13/LD2 stays free. Whether the professor gives Android sample code is still open.
 
-**Test program: `firmware/ble/`** is a separate PlatformIO project on Mbed OS 6.17. Run it with `./flash.sh ble -m`; the nRF Connect steps are in `firmware/ble/README.md` and `firmware/TESTING.txt` section C. **✓ Tested on the board with nRF Connect (2026-12-11):** the shield initializes, the board advertises as `IoT-Nucleo`, and all three characteristics work: LED write (phone → board), button and temperature notifications (board → phone, for example `BF 08` = 22.39 °C). Its GATT table is a **test table**, not yet the final protocol:
+**BLE programs (Mbed OS 6, each a separate PlatformIO project; run with `./flash.sh <name> -m`).** These are **test tables**, not yet the final protocol. Custom UUIDs share the base `xxxxxxxx-74c5-4dc0-aeb0-3b8180d4be95`, with the first 4 bytes `0000a00N` for `ble` and `0000b00N` for `ble_rgb`; use a new prefix for new services. Every characteristic has a User Description (`0x2901`) with its name. Write authorization rejects malformed writes, so nRF Connect shows an error.
 
-| Characteristic | UUID | Properties | Format |
-|---|---|---|---|
-| (service) | `0000a000-74c5-4dc0-aeb0-3b8180d4be95` | | |
-| LED | `0000a001-74c5-4dc0-aeb0-3b8180d4be95` | read, write (authorized: only `00`/`01`) | uint8, 1 = LD2 on |
-| Button | `0000a002-74c5-4dc0-aeb0-3b8180d4be95` | read, notify | uint8, 1 = B1 pressed |
-| Temperature | `0x2A6E` (SIG) | read, notify, every 1 s | int16 LE, hundredths of °C (chip `ADC_TEMP`) |
+| Program | Device name | Characteristic | UUID | Properties | Format |
+|---|---|---|---|---|---|
+| `ble` ✓ tested with nRF Connect 2026-12-11 | `IoT-Nucleo` | (service) | `0000a000-…` | | |
+| | | LED | `0000a001-…` | read, write (only `00`/`01`) | uint8, 1 = LD2 on |
+| | | Button | `0000a002-…` | read, notify | uint8, 1 = B1 pressed |
+| | | Temperature | `0x2A6E` (SIG) | read, notify, every 1 s | int16 LE, hundredths of °C (chip `ADC_TEMP`) |
+| `ble_rgb` works over BLE (2026-12-11) | `IoT-RGB` | (service) | `0000b000-…` | | |
+| | | Color | `0000b001-…` | read, write (exactly 3 bytes) | R, G, B bytes 0–255 → PWM on **R=D5, G=D6, B=D9** |
 
-Device name `IoT-Nucleo`. Each characteristic has a User Description (`0x2901`) with its name.
+- `ble_rgb` details:
+  - At startup it runs a **red → green → blue self-test**, then shows the default colour **purple `800080`** (`DEFAULT_COLOR`).
+  - PWM runs at 1 kHz.
+  - `COMMON_ANODE` inverts the outputs for common-anode modules.
+  - In the lab the first wiring had R and B swapped. The user chose to **swap wires, not code**, so keep the pins as documented.
+- The step-by-step nRF Connect tests are in each program's README and in `firmware/TESTING.txt` section C. The hex/byte-order rules for reading values are in `firmware/ble/README.md` ("Reading the values").
 
 ### Course concepts (the exam asks about these, so use the same terms in code and comments)
 - **BLE vs Classic Bluetooth**: they are separate radios and can't talk to each other, though one device can have both. BLE trades bandwidth for power. It draws 0.01–0.5 W against Classic's 1 W reference, with a peak current under 15 mA. Air rate is 125 kbit/s–2 Mbit/s, application throughput 0.27–1.37 Mbit/s, and range is under 100 m. Security is AES-128 CCM. BLE can't carry voice.
@@ -64,7 +71,7 @@ Device name `IoT-Nucleo`. Each characteristic has a User Description (`0x2901`) 
 - **Test with nRF Connect first.** It's a free phone app from Nordic that scans, connects, and reads/writes/subscribes to any characteristic. Check the firmware's GATT table with it before the app exists, so failures can be traced to one side.
 
 ### Firmware side
-- **BLE code lives in `firmware/ble/`, a separate PlatformIO project on Mbed OS 6.17** (`framework-mbed @ 6.61700.231105`, the closest to the lab's 6.16 that PlatformIO offers). It's the main (Mbed OS 6) project, and OS 6 APIs (chrono literals, `BUTTON1` instead of `USER_BUTTON`, `ble::GattServer::EventHandler`) are fine there. It's separate because PlatformIO reads one `mbed_app.json`/`.mbedignore` per project (`$PROJECT_DIR`), and BLE needs `mbed_app.json` (`components_add: BlueNRG_MS`, `features_add: BLE`, `extra_labels_add: CORDIO`). The OS 6 build needs no `.mbedignore`; a full build takes about 85 s, and later builds take seconds. It reuses `../scripts/py3_compat.py`.
+- **BLE code lives in separate PlatformIO projects on Mbed OS 6.17** (`firmware/ble/`, `firmware/ble_rgb/`; each has `platformio.ini` + `mbed_app.json` + `src/main.cpp` + `README.md`; to add one, copy `ble_rgb`'s `platformio.ini` and `mbed_app.json`) (`framework-mbed @ 6.61700.231105`, the closest to the lab's 6.16 that PlatformIO offers). It's the main (Mbed OS 6) project, and OS 6 APIs (chrono literals, `BUTTON1` instead of `USER_BUTTON`, `ble::GattServer::EventHandler`) are fine there. It's separate because PlatformIO reads one `mbed_app.json`/`.mbedignore` per project (`$PROJECT_DIR`), and BLE needs `mbed_app.json` (`components_add: BlueNRG_MS`, `features_add: BLE`, `extra_labels_add: CORDIO`). The OS 6 build needs no `.mbedignore`; a full build takes about 85 s, and later builds take seconds. It reuses `../scripts/py3_compat.py`.
 - **Mbed OS 6 is the main target (decided 2026-12-11).** The final firmware (BLE + sensors in one program) is built on **Mbed OS 6**, like the course's BLE example. The OS 5 project (`firmware/` + `src/blink`, `src/ultrasonic`) stays as a **fallback**, so the user can go back if the course turns out to require OS 5. Don't delete or break it. Sensor code moved into OS 6 needs small ports (`Serial` → `printf`, `USER_BUTTON` → `BUTTON1`, and no `%f` in the default minimal printf).
 - The OS 5 project's `.mbedignore` still excludes `mbed-os/features/FEATURE_BLE/*` and `nanostack`, and that's fine: OS 5 doesn't do BLE here.
 - **Renode can't simulate the BLE shield.** BLE code is tested only on the real board, using `./flash.sh ble` (`--sim` is refused). Keep the sensor and actuator logic separate from the BLE code so it can still run in the simulator.
@@ -89,9 +96,16 @@ Device name `IoT-Nucleo`. Each characteristic has a User Description (`0x2901`) 
 ## Firmware
 
 ### Mbed OS versions: 6 is the main target, 5 is kept as a fallback
-Decided 2026-12-11. The BLE shield's driver and the course's BLE example need **Mbed OS 6**, so new firmware work (the final BLE + sensor program) goes into an **OS 6 project** (currently `firmware/ble/`, Mbed OS 6.17). Mbed Studio is unreliable on Linux, so both projects use **PlatformIO**.
+Decided 2026-12-11. The BLE shield's driver and the course's BLE example need **Mbed OS 6**, so new firmware work (the final BLE + sensor program) goes into an **OS 6 project** (currently `firmware/ble/` and `firmware/ble_rgb/`, Mbed OS 6.17). These hold one program each; giving an OS 6 project the `src/<program>/` selection that the OS 5 project has is a possible next step. Mbed Studio is unreliable on Linux, so both projects use **PlatformIO**.
 
 The **OS 5 project** (`firmware/platformio.ini` + `src/<program>/`, Mbed OS 5.15.6) stays **working and untouched**, so the user can switch back if the course requires OS 5. Code in it must keep using OS 5 APIs: `thread_sleep_for(ms)`, `wait_ms()`, `ThisThread::sleep_for(uint32_t ms)`, `Serial`, `USER_BUTTON`. Don't use OS 6 APIs there: no chrono literals (`500ms`), no `ThisThread::sleep_for(chrono)`, no `BufferedSerial`. In OS 6 projects those OS 6 APIs are fine.
+
+**Mbed OS 6 gotchas** (all hit or checked while building `ble`/`ble_rgb`):
+- **`printf` has no `%f`.** The default `target.printf_lib` is `minimal-printf` with floating point off, so print fixed-point numbers as integers (`"%d.%02d"`). The OS 5 project's `printf` does support floats.
+- **Renamed or removed APIs:** the user button is **`BUTTON1`** (`USER_BUTTON` no longer exists). `Serial` was removed: use `printf`, whose baud rate is set by `platform.stdio-baud-rate` in `mbed_app.json`, kept at 9600 to match `monitor_speed`.
+- **Pin names and PWM timers** (D5 TIM3_CH1, D6 TIM2_CH3, D9 TIM3_CH2, …) match the table in `docs/sensors.md`. `ADC_TEMP` exists in OS 6 too.
+- **Two Mbed packages side by side:** PlatformIO keeps OS 6.17 in `~/.platformio/packages/framework-mbed/` and OS 5.15.6 in `framework-mbed@6.51506.231105/`. When checking an API, look in the right one.
+- **Ignore framework warnings:** an OS 6 build prints hundreds of them (cellular, Cordio, …). To check our own code, grep the build log for `src/main.cpp`.
 
 `pio` must resolve to `~/.local/bin/pio`, a symlink to `~/.platformio/penv/bin/pio` (PlatformIO 6.2). `/usr/bin/pio` is a broken apt package (PlatformIO 4.3.4) that crashes with `AttributeError: ... resultcallback`. If a shell hits it, run `hash -r` or call `~/.platformio/penv/bin/pio` directly. No virtualenv is needed.
 
@@ -100,7 +114,10 @@ The **OS 5 project** (`firmware/platformio.ini` + `src/<program>/`, Mbed OS 5.15
 pio run                                   # build -> .pio/build/nucleo_f401re/firmware.{elf,bin}
 pio run -t clean
 ./flash.sh [PROGRAM] [-m|--sim|-l]        # build + flash src/PROGRAM/ or the separate project PROGRAM/ (ST-Link, else copy .bin to NODE_F401RE drive); -m monitor, --sim Renode, -l list
-./flash.sh ble -m                         # the BLE test (separate Mbed OS 6 project in ble/); same as pio run -d ble ...
+./flash.sh ble -m                         # BLE test (LED/button/temperature), separate Mbed OS 6 project in ble/
+./flash.sh ble_rgb -m                     # BLE → external RGB LED (D5/D6/D9)
+pio run -d ble_rgb                        # build an OS 6 project with plain pio (-t upload to flash)
+pio device monitor -d ble_rgb             # serial console of an already-flashed OS 6 program
 PROGRAM=ultrasonic pio run                # build one program with plain pio
 pio run -t upload                         # flash over ST-Link only (needs the board)
 pio device monitor                        # serial console, 9600 baud
@@ -110,10 +127,19 @@ python3 sim/board_view.py --selftest 3    # headless check: prints LED changes, 
 pio debug --interface=gdb                 # GDB against Renode (VS Code: Run and Debug > "PIO Debug")
 pio debug -e nucleo_f401re_board --interface=gdb   # GDB on the real board over ST-Link
 ```
-There are no unit tests. Verify in this order: a successful build, then the headless simulator check (`--selftest`, or `renode --disable-gui --console --plain -e "include @sim/blinky.resc; pause; emulation RunFor \"00:00:03\"; quit"`), then the real board. Blinky should give LED changes about 500 ms apart in simulated time. `firmware/TESTING.txt` is the user-facing manual test checklist; keep it in sync when the workflow changes.
+There are no unit tests. Verify in this order:
+- **OS 5 programs:** a successful build, then the headless simulator check (`--selftest`, or `renode --disable-gui --console --plain -e "include @sim/blinky.resc; pause; emulation RunFor \"00:00:03\"; quit"`), then the real board. Blinky should give LED changes about 500 ms apart in simulated time.
+- **OS 6 / BLE programs:** a successful build, then the board. There's no simulator, because Renode can't model the shield. The phone part (nRF Connect) is done by the user.
+
+`firmware/TESTING.txt` is the user-facing manual test checklist (A: no board, B: board, C: BLE with nRF Connect); keep it in sync when the workflow changes.
+
+**Checking the board from a non-interactive shell:**
+- Read the serial port with pyserial from PlatformIO's Python (`~/.platformio/penv/bin/python`, `serial.Serial('/dev/ttyACM0', 9600)`). Plain `cat /dev/ttyACM0` is unreliable, and stale lines can stay buffered after a re-flash.
+- To capture start-up messages, open the port first, then reset the board without re-flashing: `~/.platformio/packages/tool-openocd/bin/openocd -s ~/.platformio/packages/tool-openocd/openocd/scripts -f interface/stlink.cfg -f target/stm32f4x.cfg -c "init; reset run; shutdown"`.
+- **Before flashing, check what's wired.** A program that drives pins the user has wired differently (for example the BLE shield's D3 vs the ultrasonic Echo on D3) can damage hardware. Reading the current serial output first shows what's running.
 
 ### Build configuration (non-obvious, don't "clean up")
-- **Programs:** `flash.sh` also accepts **separate projects**, i.e. any `firmware/<name>/platformio.ini` (`ble`), and passes `-d <name>` to pio. The same name in both places is an error. Each `src/<name>/main.cpp` is a separate program (`blink`, `ultrasonic`). `scripts/select_program.py` (pre-script) sets `SRC_FILTER` to `+<name/> +<common/>`. The name comes from the `PROGRAM` env var, or else `custom_program` in `[env]` (default `blink`). Use the env var to switch: it keeps the build cache, so a switch takes about 2 s. Editing `custom_program` changes the config checksum and causes one full rebuild (about 15 s). New programs need only a folder with a `main.cpp`. Shared code goes in `src/common/`. The sim self-test expects `blink`. Mbed Studio builds every `.cpp`, so there only one program folder can be in the project.
+- **Programs:** `flash.sh` also accepts **separate projects**, i.e. any `firmware/<name>/platformio.ini` (`ble`, `ble_rgb`), and passes `-d <name>` to pio. It refuses `--sim` for them, and `-l` labels each one Mbed OS 5 or 6. The same name in both places is an error. Each `src/<name>/main.cpp` is a separate program (`blink`, `ultrasonic`). `scripts/select_program.py` (pre-script) sets `SRC_FILTER` to `+<name/> +<common/>`. The name comes from the `PROGRAM` env var, or else `custom_program` in `[env]` (default `blink`). Use the env var to switch: it keeps the build cache, so a switch takes about 2 s. Editing `custom_program` changes the config checksum and causes one full rebuild (about 15 s). New programs need only a folder with a `main.cpp`. Shared code goes in `src/common/`. The sim self-test expects `blink`. Mbed Studio builds every `.cpp`, so there only one program folder can be in the project.
 - `platformio.ini` puts the shared settings in `[env]`. `[env:nucleo_f401re]` (the default, via `default_envs`) adds the Renode debug config, and `[env:nucleo_f401re_board]` debugs the real board over ST-Link and builds into `.pio/build/nucleo_f401re_board/`. `flash.sh` and the `sim/` scripts use the default env's output. Keep `default_envs`: without it `pio run` builds both envs, and `pio run -t upload` uploads twice.
 - `platform = ststm32 @ 20.1.0` is pinned (it brings GCC 9.2.1, `toolchain-gccarmnoneeabi @ 1.90201.191206`), so every machine gets the same toolchain.
 - `platformio.ini` pins `platform_packages = platformio/framework-mbed @ 6.51506.231105`. In PlatformIO's version scheme that is Mbed OS **5.15.6**. Without the pin, the build silently uses Mbed OS 6. The build log must show `framework-mbed @ 6.51506.231105 (5.15.6)`.

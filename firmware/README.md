@@ -14,6 +14,7 @@ The `platform_packages` line in `platformio.ini` pins `framework-mbed @ 6.51506.
 | `src/<program>/main.cpp` | One folder per program: `blink/` (official Mbed OS 5 blinky), `ultrasonic/` (HC-SR04 distance). Only one is built at a time. Shared code can go in `src/common/`, which is always built. |
 | `flash.sh` | Build + flash a program: `./flash.sh ultrasonic` (`-m` serial monitor, `--sim` simulator, `-l` list) |
 | `ble/` | **BLE test** (X-NUCLEO-IDB05A1 shield + nRF Connect): a separate PlatformIO project on **Mbed OS 6.17**, because the shield's driver only exists in OS 6. `./flash.sh ble -m`. See [`ble/README.md`](ble/README.md). |
+| `ble_rgb/` | **BLE → RGB LED**: write a colour (`FF0000` …) from nRF Connect to an external RGB module on D5/D6/D9. Same Mbed OS 6 setup as `ble/`. `./flash.sh ble_rgb -m`. See [`ble_rgb/README.md`](ble_rgb/README.md). |
 | `scripts/select_program.py` | Chooses which `src/<program>/` is built (see "Programs" below) |
 | `platformio.ini` | Board, framework, pinned Mbed OS version, upload settings |
 | `.mbedignore` | Skips Mbed OS features we don't use (networking, BLE, storage...). This keeps builds fast and avoids a broken nanostack file in PlatformIO's OS 5 package. Remove a line if you need that feature. |
