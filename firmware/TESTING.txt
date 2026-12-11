@@ -79,7 +79,8 @@ B) WHEN YOU HAVE THE BOARD
 2. Flash (quick way: build + flash in one step):
        ./flash.sh blink         (or ./flash.sh ultrasonic -m to flash the distance
                                  sensor program and open the serial monitor)
-   ./flash.sh -l lists the programs (one per folder in src/).
+   ./flash.sh -l lists the programs (folders in src/, plus separate
+   projects like ble/).
    It builds, flashes over ST-Link, and if that fails it copies firmware.bin
    onto the NODE_F401RE drive by itself.
 
@@ -104,3 +105,39 @@ B) WHEN YOU HAVE THE BOARD
 5. Serial console (for when you add printf later):
        pio device monitor
    The baud rate is 9600. Press Ctrl+C to exit.
+
+
+C) BLE WITH nRF CONNECT (board + X-NUCLEO-IDB05A1 shield + a phone)
+---------------------------------------------------------------------
+The BLE test is its own Mbed OS 6 project in ble/. Full details, the GATT
+table and troubleshooting are in ble/README.md.
+
+1. Unplug USB, plug the X-NUCLEO-IDB05A1 shield on top of the Nucleo, and
+   plug USB back in. Nothing must be wired to D3, D7, D11, D12, A0 or A1
+   (the shield uses them).
+
+2. Flash and open the serial console:
+       ./flash.sh ble -m
+   Expect: "BLE initialized" and
+           Advertising as "IoT-Nucleo" - scan for it in nRF Connect
+   ("BLE init FAILED" = the shield isn't seated properly.)
+
+3. Phone: nRF Connect > SCANNER > SCAN > find "IoT-Nucleo" > CONNECT.
+   Serial: "Connected (the phone is now the GATT client)".
+
+4. Open the "Unknown Service" 0000a000-74c5-... It has 3 characteristics:
+   ...a001... (LED), ...a002... (Button) and Temperature (0x2A6E).
+
+5. LED: on ...a001... tap the up-arrow (write), BYTE ARRAY, type 01, SEND
+   -> green LED on, serial "LED ON". Send 00 -> off. Send 02 -> rejected.
+
+6. Button: on ...a002... tap the three-arrows icon (notifications ON).
+   Press B1 (blue) -> value 0x01, release -> 0x00. Serial "Button pressed".
+
+7. Temperature: tap its three-arrows icon -> the value updates every second.
+   Raw bytes 2C-0B = 0x0B2C = 2860 = 28.60 C (little-endian, hundredths).
+   A finger on the STM32 chip makes it rise slowly.
+
+8. DISCONNECT in the app -> serial "Disconnected" and it advertises again.
+
+All 8 OK -> mark BLE as "tested on board" in CLAUDE.md and ble/README.md.

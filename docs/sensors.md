@@ -52,6 +52,8 @@ The pin names, PWM timers and code below were checked against the Mbed OS 5.15.6
 | `USER_BUTTON` | PC_13 | ✓ | | | Blue B1 button, pressed = 0 |
 | `ADC_TEMP` | internal | | ✓ | | Chip temperature sensor (no wiring) |
 
+**With the BLE shield (X-NUCLEO-IDB05A1) plugged in, these pins are taken: D3 (SPI SCK), D7, D11, D12, A0, A1.** D13/LD2 stays free. The ultrasonic program's Echo is on D3, so move it (for example to D4) when combining it with BLE.
+
 PWM timers: **TIM1** = D2 D7 D8 D11 A3 · **TIM2** = D3 D6 D13 A0 A1 · **TIM3** = D4 D5 D9 D12 · **TIM4** = D10 D14 D15. Two `PwmOut`s that need different frequencies (a servo at 50 Hz and a buzzer at 1 kHz) must be on **different timers**.
 
 **Power**: the header's **3V3** and **5V** pins work when the board is on USB, but together they supply only a few hundred mA. Motors, servos, steppers and long relay use need the kit's **breadboard power supply module** (9 V adapter → 5 V/3.3 V rails). **Always connect its GND to the Nucleo GND.**
@@ -113,7 +115,8 @@ void motion_started() { printf("motion!\r\n"); }
 
 ## 5. Sensor by sensor
 
-### Chip temperature: `ADC_TEMP` (no hardware)
+### Chip temperature: `ADC_TEMP` (no hardware) ✓ tested on board
+- **✓ On the board (2026-12-11):** it reads a plausible 21.1–21.8 °C at room temperature (logged by `firmware/ble`, Mbed OS 6).
 The STM32 has a temperature sensor inside. It measures the **chip**, which runs a few °C above room temperature, and each chip has an offset of about ±1.5 °C. It's fine for a demo, and it needs **no wiring**.
 ```cpp
 AnalogIn chip_temp(ADC_TEMP);

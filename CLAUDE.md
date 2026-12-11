@@ -22,7 +22,20 @@ The course exam needs an Android app and a firmware that **interact**, and you m
 
 ## Phone ↔ board link: Bluetooth Low Energy
 
-The link will be **BLE** (decided 2026-12-10). Lecture 4, "Communication Protocols", pages 10–18, covers it, but only the theory. Still undecided: which BLE shield or module goes on the board (the F401RE has no radio), the Mbed BLE library, and whether the professor gives Android sample code. When those are known, update this section.
+The link will be **BLE** (decided 2026-12-10). Lecture 4, "Communication Protocols", pages 10–18, covers it, but only the theory.
+
+**Hardware and library (decided 2026-12-11):** the lab uses ST's **X-NUCLEO-IDB05A1** shield (BlueNRG-MS) on top of the Nucleo. Its driver is Mbed OS 6's `COMPONENT_BlueNRG_MS`, which **Mbed OS 5.15 doesn't have**. The lab's example `BLE_GattServer_CharacteristicUpdates/` (repo root, git-ignored, 1.5 GB because it bundles its own copy of Mbed OS) uses **Mbed OS 6.16**. The shield takes **D3 (SPI SCK), D7 (reset), D11 (MOSI), D12 (MISO), A0 (IRQ) and A1 (CS)**. D13/LD2 stays free. Whether the professor gives Android sample code is still open.
+
+**Test program: `firmware/ble/`** is a separate PlatformIO project on Mbed OS 6.17. Run it with `./flash.sh ble -m`; the nRF Connect steps are in `firmware/ble/README.md` and `firmware/TESTING.txt` section C. **✓ Tested on the board with nRF Connect (2026-12-11):** the shield initializes, the board advertises as `IoT-Nucleo`, and all three characteristics work: LED write (phone → board), button and temperature notifications (board → phone, for example `BF 08` = 22.39 °C). Its GATT table is a **test table**, not yet the final protocol:
+
+| Characteristic | UUID | Properties | Format |
+|---|---|---|---|
+| (service) | `0000a000-74c5-4dc0-aeb0-3b8180d4be95` | | |
+| LED | `0000a001-74c5-4dc0-aeb0-3b8180d4be95` | read, write (authorized: only `00`/`01`) | uint8, 1 = LD2 on |
+| Button | `0000a002-74c5-4dc0-aeb0-3b8180d4be95` | read, notify | uint8, 1 = B1 pressed |
+| Temperature | `0x2A6E` (SIG) | read, notify, every 1 s | int16 LE, hundredths of °C (chip `ADC_TEMP`) |
+
+Device name `IoT-Nucleo`. Each characteristic has a User Description (`0x2901`) with its name.
 
 ### Course concepts (the exam asks about these, so use the same terms in code and comments)
 - **BLE vs Classic Bluetooth**: they are separate radios and can't talk to each other, though one device can have both. BLE trades bandwidth for power. It draws 0.01–0.5 W against Classic's 1 W reference, with a peak current under 15 mA. Air rate is 125 kbit/s–2 Mbit/s, application throughput 0.27–1.37 Mbit/s, and range is under 100 m. Security is AES-128 CCM. BLE can't carry voice.
@@ -45,8 +58,10 @@ The link will be **BLE** (decided 2026-12-10). Lecture 4, "Communication Protoco
 - **Test with nRF Connect first.** It's a free phone app from Nordic that scans, connects, and reads/writes/subscribes to any characteristic. Check the firmware's GATT table with it before the app exists, so failures can be traced to one side.
 
 ### Firmware side
-- `.mbedignore` currently excludes BLE (`mbed-os/features/FEATURE_BLE/*`) and, on a separate line, `mbed-os/features/nanostack/*`. Enabling BLE means removing the BLE line and fixing the build. Leave the nanostack line in unless the BLE build actually needs it, because that package is missing a header. The shield's driver library has to work with Mbed OS 5.15. Use the Mbed OS 5 BLE API (`BLE::Instance()`, `GattService`, `GattCharacteristic`, `ble.gap()` advertising), not the OS 6 one.
-- **Renode can't simulate the BLE shield.** BLE code is tested only on the real board, using `./flash.sh`. Keep the sensor and actuator logic separate from the BLE code so it can still run in the simulator.
+- **BLE code lives in `firmware/ble/`, a separate PlatformIO project on Mbed OS 6.17** (`framework-mbed @ 6.61700.231105`, the closest to the lab's 6.16 that PlatformIO offers). It's the one exception to the "Mbed OS 5 only" rule, and OS 6 APIs (chrono literals, `BUTTON1` instead of `USER_BUTTON`, `ble::GattServer::EventHandler`) are fine there. It's separate because PlatformIO reads one `mbed_app.json`/`.mbedignore` per project (`$PROJECT_DIR`), and BLE needs `mbed_app.json` (`components_add: BlueNRG_MS`, `features_add: BLE`, `extra_labels_add: CORDIO`). The OS 6 build needs no `.mbedignore`; a full build takes about 85 s, and later builds take seconds. It reuses `../scripts/py3_compat.py`.
+- **Open issue:** the final firmware needs BLE + sensors in **one** program, so it can only use one Mbed OS version. The user chose to keep blink/ultrasonic on OS 5 for now. Moving sensor code into the OS 6 project will need small ports (`Serial` → `printf`, `USER_BUTTON` → `BUTTON1`).
+- The OS 5 project's `.mbedignore` still excludes `mbed-os/features/FEATURE_BLE/*` and `nanostack`, and that's fine: OS 5 doesn't do BLE here.
+- **Renode can't simulate the BLE shield.** BLE code is tested only on the real board, using `./flash.sh ble` (`--sim` is refused). Keep the sensor and actuator logic separate from the BLE code so it can still run in the simulator.
 
 ### App side
 - None of this Android code is in the course, so keep it minimal and explain it in GATT terms:
@@ -60,11 +75,15 @@ The link will be **BLE** (decided 2026-12-10). Lecture 4, "Communication Protoco
 - API 33 added new `writeCharacteristic`/`writeDescriptor`/`onCharacteristicChanged` overloads and deprecated the old ones. minSdk is 24, so either the old ones or a version check is needed.
 - GATT callbacks run on a background thread. Use `LiveData.postValue(...)` from a ViewModel, which is the course pattern, instead of `.value =`.
 - BLE needs a **real phone**; the emulator isn't enough.
+- **Decoding the test GATT table's values in Kotlin.** `BluetoothGattCharacteristic.value` / `onCharacteristicChanged` give a `ByteArray`. Kotlin `Byte` is **signed** (−128…127):
+  - LED / Button (uint8): `val v = bytes[0].toInt() and 0xFF` (`and 0xFF` turns the signed byte into 0–255). Write the LED with `byteArrayOf(1)` / `byteArrayOf(0)`.
+  - Temperature (int16 **little-endian**, so the first byte is the low byte): `val raw = (bytes[1].toInt() shl 8) or (bytes[0].toInt() and 0xFF)`, then `val celsius = raw / 100.0`. The high byte keeps its sign, so negative temperatures also come out right. **Don't** read the bytes in display order: nRF Connect shows `BF 08`, which is `0x08BF` = 2239 → 22.39 °C. Reading it as `0xBF08` gives 489 °C.
+  - Put this conversion in a small function and unit-test it with JUnit (a course topic): `BF 08` → 22.39, `5E 08` → 21.42, `FF FF` → −0.01.
 
 ## Firmware
 
 ### Hard constraint: Mbed OS 5, not 6
-The class uses Mbed Studio 1.5.0 with Mbed OS 5, and code must still build there. Use OS 5 APIs such as `thread_sleep_for(ms)`, `wait_ms()` and `ThisThread::sleep_for(uint32_t ms)`. Don't use OS 6 APIs such as chrono literals (`500ms`), `ThisThread::sleep_for(chrono)` or `BufferedSerial`. Mbed Studio is unreliable on Linux, so the project uses **PlatformIO** instead.
+The class uses Mbed Studio 1.5.0 with Mbed OS 5, and code must still build there. Use OS 5 APIs such as `thread_sleep_for(ms)`, `wait_ms()` and `ThisThread::sleep_for(uint32_t ms)`. Don't use OS 6 APIs such as chrono literals (`500ms`), `ThisThread::sleep_for(chrono)` or `BufferedSerial`. Mbed Studio is unreliable on Linux, so the project uses **PlatformIO** instead. **Exception:** `firmware/ble/` is a separate Mbed OS 6.17 project, because the BLE shield's driver needs OS 6 (see "Phone ↔ board link").
 
 `pio` must resolve to `~/.local/bin/pio`, a symlink to `~/.platformio/penv/bin/pio` (PlatformIO 6.2). `/usr/bin/pio` is a broken apt package (PlatformIO 4.3.4) that crashes with `AttributeError: ... resultcallback`. If a shell hits it, run `hash -r` or call `~/.platformio/penv/bin/pio` directly. No virtualenv is needed.
 
@@ -72,7 +91,8 @@ The class uses Mbed Studio 1.5.0 with Mbed OS 5, and code must still build there
 ```sh
 pio run                                   # build -> .pio/build/nucleo_f401re/firmware.{elf,bin}
 pio run -t clean
-./flash.sh [PROGRAM] [-m|--sim|-l]        # build + flash src/PROGRAM/ (ST-Link, else copy .bin to NODE_F401RE drive); -m monitor, --sim Renode, -l list
+./flash.sh [PROGRAM] [-m|--sim|-l]        # build + flash src/PROGRAM/ or the separate project PROGRAM/ (ST-Link, else copy .bin to NODE_F401RE drive); -m monitor, --sim Renode, -l list
+./flash.sh ble -m                         # the BLE test (separate Mbed OS 6 project in ble/); same as pio run -d ble ...
 PROGRAM=ultrasonic pio run                # build one program with plain pio
 pio run -t upload                         # flash over ST-Link only (needs the board)
 pio device monitor                        # serial console, 9600 baud
@@ -85,7 +105,7 @@ pio debug -e nucleo_f401re_board --interface=gdb   # GDB on the real board over 
 There are no unit tests. Verify in this order: a successful build, then the headless simulator check (`--selftest`, or `renode --disable-gui --console --plain -e "include @sim/blinky.resc; pause; emulation RunFor \"00:00:03\"; quit"`), then the real board. Blinky should give LED changes about 500 ms apart in simulated time. `firmware/TESTING.txt` is the user-facing manual test checklist; keep it in sync when the workflow changes.
 
 ### Build configuration (non-obvious, don't "clean up")
-- **Programs:** each `src/<name>/main.cpp` is a separate program (`blink`, `ultrasonic`). `scripts/select_program.py` (pre-script) sets `SRC_FILTER` to `+<name/> +<common/>`. The name comes from the `PROGRAM` env var, or else `custom_program` in `[env]` (default `blink`). Use the env var to switch: it keeps the build cache, so a switch takes about 2 s. Editing `custom_program` changes the config checksum and causes one full rebuild (about 15 s). New programs need only a folder with a `main.cpp`. Shared code goes in `src/common/`. The sim self-test expects `blink`. Mbed Studio builds every `.cpp`, so there only one program folder can be in the project.
+- **Programs:** `flash.sh` also accepts **separate projects**, i.e. any `firmware/<name>/platformio.ini` (`ble`), and passes `-d <name>` to pio. The same name in both places is an error. Each `src/<name>/main.cpp` is a separate program (`blink`, `ultrasonic`). `scripts/select_program.py` (pre-script) sets `SRC_FILTER` to `+<name/> +<common/>`. The name comes from the `PROGRAM` env var, or else `custom_program` in `[env]` (default `blink`). Use the env var to switch: it keeps the build cache, so a switch takes about 2 s. Editing `custom_program` changes the config checksum and causes one full rebuild (about 15 s). New programs need only a folder with a `main.cpp`. Shared code goes in `src/common/`. The sim self-test expects `blink`. Mbed Studio builds every `.cpp`, so there only one program folder can be in the project.
 - `platformio.ini` puts the shared settings in `[env]`. `[env:nucleo_f401re]` (the default, via `default_envs`) adds the Renode debug config, and `[env:nucleo_f401re_board]` debugs the real board over ST-Link and builds into `.pio/build/nucleo_f401re_board/`. `flash.sh` and the `sim/` scripts use the default env's output. Keep `default_envs`: without it `pio run` builds both envs, and `pio run -t upload` uploads twice.
 - `platform = ststm32 @ 20.1.0` is pinned (it brings GCC 9.2.1, `toolchain-gccarmnoneeabi @ 1.90201.191206`), so every machine gets the same toolchain.
 - `platformio.ini` pins `platform_packages = platformio/framework-mbed @ 6.51506.231105`. In PlatformIO's version scheme that is Mbed OS **5.15.6**. Without the pin, the build silently uses Mbed OS 6. The build log must show `framework-mbed @ 6.51506.231105 (5.15.6)`.

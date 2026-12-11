@@ -10,6 +10,7 @@ The `platform_packages` line in `platformio.ini` pins `framework-mbed @ 6.51506.
 |---|---|
 | `src/<program>/main.cpp` | One folder per program: `blink/` (official Mbed OS 5 blinky), `ultrasonic/` (HC-SR04 distance). Only one is built at a time. Shared code can go in `src/common/`, which is always built. |
 | `flash.sh` | Build + flash a program: `./flash.sh ultrasonic` (`-m` serial monitor, `--sim` simulator, `-l` list) |
+| `ble/` | **BLE test** (X-NUCLEO-IDB05A1 shield + nRF Connect): a separate PlatformIO project on **Mbed OS 6.17**, because the shield's driver only exists in OS 6. `./flash.sh ble -m`. See [`ble/README.md`](ble/README.md). |
 | `scripts/select_program.py` | Chooses which `src/<program>/` is built (see "Programs" below) |
 | `platformio.ini` | Board, framework, pinned Mbed OS version, upload settings |
 | `.mbedignore` | Skips Mbed OS features we don't use (networking, BLE, storage...). This keeps builds fast and avoids a broken nanostack file in PlatformIO's OS 5 package. Remove a line if you need that feature. |
@@ -24,6 +25,7 @@ cd firmware
 pio run                 # build
 ./flash.sh ultrasonic   # build + flash src/ultrasonic/ (falls back to the USB drive); -m also opens the serial console
 ./flash.sh blink --sim  # build src/blink/ and run it in the simulator
+./flash.sh ble -m       # BLE test on the board (needs the shield; see ble/README.md)
 ./flash.sh -l           # list the programs
 pio run -t upload       # flash over ST-Link (board plugged in via USB)
 pio device monitor      # serial console, 9600 baud
@@ -46,6 +48,8 @@ Each folder in `src/` with a `main.cpp` is a separate program, so you can keep s
 - **With no name** (`./flash.sh`, `pio run`, VS Code's buttons), the build uses `custom_program` in `platformio.ini` (currently `blink`). Changing that line makes PlatformIO do one full rebuild (about 15 s).
 
 **To add a program**, create `src/<name>/main.cpp`. It shows up in `./flash.sh -l` straight away.
+
+**Separate projects:** a folder like `ble/` with its own `platformio.ini` is also a program for `flash.sh` (`./flash.sh ble`). Use one when a program needs a different Mbed OS version or its own `mbed_app.json`. `ble/` needs both: Mbed OS 6 and the BLE shield config.
 
 The simulator checks (`board_view.py --selftest`, `TESTING.txt` A6–A7) expect the blinking LED, so run them with `blink`.
 

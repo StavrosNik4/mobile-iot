@@ -1,0 +1,16 @@
+{
+    "target_overrides": {
+        "*": {
+            "platform.stdio-baud-rate": 9600,
+            "mbed-trace.enable": false,
+            "cordio.trace-hci-packets": false,
+            "cordio.trace-cordio-wsf-traces": false,
+            "ble.trace-human-readable-enums": false
+        },
+        "NUCLEO_F401RE": {
+            "target.components_add": ["BlueNRG_MS"],
+            "target.features_add": ["BLE"],
+            "target.extra_labels_add": ["CORDIO"]
+        }
+    }
+}

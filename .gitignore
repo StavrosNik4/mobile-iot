@@ -1,3 +1,4 @@
 slides/
 .venv/
 guides/
+BLE_GattServer_CharacteristicUpdates/

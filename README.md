@@ -2,7 +2,7 @@
 
 A university project for the *Mobile IoT Programming* course: an **Android app** that talks to an **embedded firmware** running on an STM32 board. The exam asks for both parts and for them to work together, so every piece of code here has to be explainable with the course material.
 
-> Status: early setup. The firmware is a working blinky (tested on the board) and the app is still a template. The phone and the board will talk over **Bluetooth Low Energy**. The BLE hardware for the board and the data format are still to be decided (see the BLE section in [`CLAUDE.md`](CLAUDE.md)).
+> Status: early setup. The firmware is a working blinky (tested on the board) and the app is still a template. The phone and the board will talk over **Bluetooth Low Energy**. The board gets an **X-NUCLEO-IDB05A1** BLE shield. A BLE test program you can try with the nRF Connect app is in [`firmware/ble/`](firmware/ble/README.md) (Mbed OS 6). The final data format is still to be decided (see the BLE section in [`CLAUDE.md`](CLAUDE.md)).
 
 ## What's in here
 
@@ -52,6 +52,7 @@ cd firmware
 pio run                      # build
 python3 sim/board_view.py    # run in the simulator, with a picture of the board
 ./flash.sh ultrasonic        # build + flash one program to the real board (./flash.sh -l lists them)
+./flash.sh ble -m            # BLE test with the shield + nRF Connect (firmware/ble/README.md)
 ```
 
 **Mobile app:** open the `mobile/` folder in Android Studio and press Run. See [`mobile/README.md`](mobile/README.md) for the command line.
