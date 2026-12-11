@@ -275,7 +275,9 @@ DigitalIn joy_sw(D4, PullUp);
 `DigitalOut led(LED1);` (= D13) and `DigitalIn button(USER_BUTTON);` (pressed = 0), or `InterruptIn button(USER_BUTTON); button.fall(...)`.
 
 ### RGB LED modules (37 kit L12, Starter kit L4)
-Common cathode: `-` → GND, `R`/`G`/`B` → three PWM pins. The round module has resistors built in. **The SMD one has none: add about 220 Ω on each colour.**
+Common cathode: `-` → GND, `R`/`G`/`B` → three PWM pins. The round module has resistors built in. **The SMD module (and a bare RGB LED) has none: put one resistor on each colour line** (values for 3.3 V in [section 8](#8-resistors-colour-code-and-led-values)). Don't put a single resistor on the common `-` wire: red would take most of the current, and mixed colours look red.
+
+**On the board (2026-12-11):** it lights and changes colour from the phone over BLE with `firmware/ble_rgb/` (wiring R→D5, G→D6, B→D9). Check the colour order with its start-up test (red → green → blue). If the order differs, swap the wires; the colour order after the swap isn't confirmed yet.
 ```cpp
 PwmOut red(D5), green(D6), blue(D9);
 void rgb(float r, float g, float b) { red = r; green = g; blue = b; }   // 0.0 .. 1.0
@@ -337,6 +339,34 @@ They're all simple digital or analog modules that work with the section 4 patter
 | 74HC595 + 7-segment displays (Starter kit L16, L19, L20) | 3 pins (data, clock, latch) | Shift register: more outputs from 3 pins |
 
 ---
+
+## 8. Resistors: colour code and LED values
+
+### Reading the colour bands
+| black | brown | red | orange | yellow | green | blue | violet | grey | white |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+
+- **4 bands:** digit, digit, **multiplier** (the number of zeros to add: black ×1, brown ×10, red ×100, orange ×1 k, yellow ×10 k, green ×100 k; gold ×0.1), then **tolerance** (gold ±5 %, silver ±10 %, brown ±1 %, red ±2 %). The tolerance band is usually a bit apart from the others: start reading at the other end. Gold often looks yellow-brown.
+- **5 bands** (the blue-body 1 % resistors in Elegoo kits): digit, digit, digit, multiplier, tolerance.
+- Examples: red-red-brown-gold = 22 × 10 = **220 Ω** · brown-black-red-gold = 10 × 100 = **1 kΩ** · red-green-red-gold = 25 × 100 = **2.5 kΩ** (2.2 kΩ = red-red-red, 2.7 kΩ = red-violet-red are the common ones) · 5-band red-red-black-black-brown = 220 × 1 = **220 Ω**.
+- When unsure, a **multimeter on Ω** gives the real value.
+
+### LED resistors on the Nucleo (3.3 V pins)
+**R = (3.3 V − LED voltage) / current.** Aim for about **10 mA**. An STM32 pin can give at most 25 mA, so stay well below that.
+
+| LED colour | Forward voltage | Use | Current |
+|---|---|---|---|
+| Red | ~2.0 V | **150 Ω** (120 Ω also fine) | ~9 mA |
+| Green (modern, bright) | ~3.0 V | **47 Ω** (33–68 Ω) | ~5–10 mA |
+| Blue / white | ~3.0 V | **47 Ω** (33–68 Ω) | ~5–10 mA |
+| Yellow / orange | ~2.1 V | **120–150 Ω** | ~9 mA |
+
+- **Green and blue need small resistors at 3.3 V**, because they use about 3 V themselves, leaving only about 0.3 V for the resistor. That's also why they look dimmer than red. (On a 5 V Arduino, the kit lessons use 150–220 Ω for every colour.)
+- **Safe compromises:** 100 Ω on every colour (red brighter), or 220 Ω on every colour (very safe, green/blue dim).
+- **Never go below** about 100 Ω on red or about 33 Ω on green/blue, and never connect an LED with **no** resistor.
+- **Too big is safe, just dim:** with 2.5 kΩ, red gets about 0.5 mA (dim) and green/blue about 0.1 mA (barely visible).
+- **One resistor per colour** for RGB LEDs (see the RGB section). If white looks reddish, use a bigger resistor on red, or lower red in software (for example `A0FFFF` instead of `FFFFFF`).
 
 ## Verified
 
