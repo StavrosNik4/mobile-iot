@@ -1,4 +1,10 @@
-slides/
+# Python 
 .venv/
+
+# PDFs
+slides/
 guides/
+books/
+
+# code examples from class
 BLE_GattServer_CharacteristicUpdates/
