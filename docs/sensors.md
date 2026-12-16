@@ -297,6 +297,7 @@ bool lsm9ds0_accel_mg(int acc_mg[3]) {
 // Usage: if (lsm9ds0_init()) { int a[3]; lsm9ds0_accel_mg(a); printf("%d %d %d mg\r\n", a[0], a[1], a[2]); }
 ```
 - Ideas for BLE: send the tilt or "the board was shaken" as notifications. Unlike the GY-521, it also has a compass.
+- **Full driver: `firmware/motion/src/lsm9ds0.*`** (Mbed OS 6). It configures **±4 g, ±500 °/s (0.0175 °/s per count), ±4 gauss** and block data updates, and reads all three sensors. `firmware/motion/src/orientation.*` turns the readings into pitch/roll/yaw/heading. The snippet above uses the default ±2 g. Not yet run with the sensor wired (2026-12-16); mark this section ✓ once the `motion` movement checklist passes.
 
 ### Sound sensor (big / small microphone) (37 kit L16)
 - `AO` = microphone signal, `DO` = high when louder than the pot threshold. Power **3V3**.

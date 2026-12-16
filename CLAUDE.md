@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A university mobile IoT project with two independent parts:
 
-- `firmware/`: C++ firmware for the **NUCLEO-F401RE** board, built with PlatformIO. The main target is **Mbed OS 6**: the BLE programs `firmware/ble/` and `firmware/ble_rgb/`, each a separate PlatformIO project. An **Mbed OS 5** project (`firmware/src/`, runnable in the Renode simulator) is kept as a fallback.
+- `firmware/`: C++ firmware for the **NUCLEO-F401RE** board, built with PlatformIO. The main target is **Mbed OS 6**: one separate PlatformIO project per idea (`firmware/ble/`, `firmware/ble_rgb/`, `firmware/motion/`). An **Mbed OS 5** project (`firmware/src/`, runnable in the Renode simulator) is kept as a fallback.
 - `mobile/`: Android app (Kotlin, Jetpack Compose, Gradle Kotlin DSL, package `com.example.iot_project`).
 
 The course exam needs an Android app and a firmware that **interact**, and you must be able to explain both.
@@ -74,7 +74,7 @@ The link will be **BLE** (decided 2026-12-10). Lecture 4, "Communication Protoco
 - **Test with nRF Connect first.** It's a free phone app from Nordic that scans, connects, and reads/writes/subscribes to any characteristic. Check the firmware's GATT table with it before the app exists, so failures can be traced to one side.
 
 ### Firmware side
-- **BLE code lives in separate PlatformIO projects on Mbed OS 6.17** (`firmware/ble/`, `firmware/ble_rgb/`; each has `platformio.ini` + `mbed_app.json` + `src/main.cpp` + `README.md`; to add one, copy `ble_rgb`'s `platformio.ini` and `mbed_app.json`) (`framework-mbed @ 6.61700.231105`, the closest to the lab's 6.16 that PlatformIO offers). It's the main (Mbed OS 6) project, and OS 6 APIs (chrono literals, `BUTTON1` instead of `USER_BUTTON`, `ble::GattServer::EventHandler`) are fine there. It's separate because PlatformIO reads one `mbed_app.json`/`.mbedignore` per project (`$PROJECT_DIR`), and BLE needs `mbed_app.json` (`components_add: BlueNRG_MS`, `features_add: BLE`, `extra_labels_add: CORDIO`). The OS 6 build needs no `.mbedignore`; a full build takes about 85 s, and later builds take seconds. It reuses `../scripts/py3_compat.py`.
+- **BLE code lives in separate PlatformIO projects on Mbed OS 6.17** (`firmware/ble/`, `firmware/ble_rgb/`; each has `platformio.ini` + `mbed_app.json` + `src/main.cpp` + `README.md`; to add one, see "One project folder per idea" below) (`framework-mbed @ 6.61700.231105`, the closest to the lab's 6.16 that PlatformIO offers). It's the main (Mbed OS 6) project, and OS 6 APIs (chrono literals, `BUTTON1` instead of `USER_BUTTON`, `ble::GattServer::EventHandler`) are fine there. It's separate because PlatformIO reads one `mbed_app.json`/`.mbedignore` per project (`$PROJECT_DIR`), and BLE needs `mbed_app.json` (`components_add: BlueNRG_MS`, `features_add: BLE`, `extra_labels_add: CORDIO`). The OS 6 build needs no `.mbedignore`; a full build takes about 85 s, and later builds take seconds. It reuses `../scripts/py3_compat.py`.
 - **Mbed OS 6 is the main target (decided 2026-12-11).** The final firmware (BLE + sensors in one program) is built on **Mbed OS 6**, like the course's BLE example. The OS 5 project (`firmware/` + `src/blink`, `src/ultrasonic`) stays as a **fallback**, so the user can go back if the course turns out to require OS 5. Don't delete or break it. Sensor code moved into OS 6 needs small ports (`Serial` → `printf`, `USER_BUTTON` → `BUTTON1`, and no `%f` in the default minimal printf).
 - The OS 5 project's `.mbedignore` still excludes `mbed-os/features/FEATURE_BLE/*` and `nanostack`, and that's fine: OS 5 doesn't do BLE here.
 - **Renode can't simulate the BLE shield.** BLE code is tested only on the real board, using `./flash.sh ble` (`--sim` is refused). Keep the sensor and actuator logic separate from the BLE code so it can still run in the simulator.
@@ -99,7 +99,21 @@ The link will be **BLE** (decided 2026-12-10). Lecture 4, "Communication Protoco
 ## Firmware
 
 ### Mbed OS versions: 6 is the main target, 5 is kept as a fallback
-Decided 2026-12-11. The BLE shield's driver and the course's BLE example need **Mbed OS 6**, so new firmware work (the final BLE + sensor program) goes into an **OS 6 project** (currently `firmware/ble/` and `firmware/ble_rgb/`, Mbed OS 6.17). These hold one program each; giving an OS 6 project the `src/<program>/` selection that the OS 5 project has is a possible next step. Mbed Studio is unreliable on Linux, so both projects use **PlatformIO**.
+Decided 2026-12-11. The BLE shield's driver and the course's BLE example need **Mbed OS 6**, so new firmware work (the final BLE + sensor program) goes into an **OS 6 project** (currently `firmware/ble/`, `firmware/ble_rgb/` and `firmware/motion/`, Mbed OS 6.17). Mbed Studio is unreliable on Linux, so both projects use **PlatformIO**.
+
+**One project folder per idea (the user's rule, 2026-12-16).** Each new project idea gets its **own folder**, `firmware/<idea>/`, like `ble/` and `ble_rgb/`. Never put a new idea into an existing project. Earlier projects stay as working references.
+- **Create one** by copying `ble_rgb/platformio.ini` and `ble_rgb/mbed_app.json` (change the comment at the top), then add `src/main.cpp` and a `README.md` (wiring, GATT table, nRF Connect test steps). `./flash.sh <idea>` and `./flash.sh -l` pick it up automatically. The first build of a new folder is a full Mbed OS 6 build (about 90 s).
+- **Use a fresh UUID prefix** for its service (`0000c00N-…`, `0000d00N-…` on the shared base) and its own device name (`IoT-<Idea>`), so several boards and nRF Connect never mix them up.
+- **Split the C++ into several files only when it's needed**, i.e. when an idea has enough components that one `main.cpp` gets hard to follow. Then give each component its own `src/<component>.h` + `src/<component>.cpp` (for example `rgb_led.*`, `sonar.*`, `ble_service.*`), with `main.cpp` wiring them together. PlatformIO compiles every `.cpp` in `src/` automatically, so no config change is needed. Small ideas stay in a single `main.cpp`, like `ble` and `ble_rgb`. `motion` is the split example: `lsm9ds0.*` (driver), `orientation.*` (maths), `main.cpp`.
+
+**Ideas so far:**
+- `ble`, `ble_rgb`: the BLE tests (tables above).
+- **`motion`** (2026-12-16): a handheld motion controller (teammate's idea: tilt/rotation → app animation, game or art).
+  - **Firmware-only prototype:** the Adafruit FLORA **LSM9DS0** on I2C (D14/D15, 3V3) prints acceleration/gyro/magnetometer values plus pitch/roll (complementary filter, 0.98 gyro), yaw (gyro only, B1 re-zeros it and re-measures the gyro bias) and a tilt-compensated compass heading. No BLE yet; `IoT-Motion` / `0000c00N-…` are reserved for it.
+  - Its serial runs at **115200 baud** (both `mbed_app.json` and `monitor_speed`), unlike the others' 9600.
+  - Sensor ranges: ±4 g, ±500 °/s, ±4 gauss.
+  - Axis signs are switched by `*_RATE_SIGN` in `orientation.cpp`.
+  - **Status:** it builds, flashes and correctly reports "[no answer]" with no sensor connected (2026-12-16). It hasn't run with the LSM9DS0 wired yet. The README's movement checklist is the board test.
 
 The **OS 5 project** (`firmware/platformio.ini` + `src/<program>/`, Mbed OS 5.15.6) stays **working and untouched**, so the user can switch back if the course requires OS 5. Code in it must keep using OS 5 APIs: `thread_sleep_for(ms)`, `wait_ms()`, `ThisThread::sleep_for(uint32_t ms)`, `Serial`, `USER_BUTTON`. Don't use OS 6 APIs there: no chrono literals (`500ms`), no `ThisThread::sleep_for(chrono)`, no `BufferedSerial`. In OS 6 projects those OS 6 APIs are fine.
 
@@ -108,7 +122,7 @@ The **OS 5 project** (`firmware/platformio.ini` + `src/<program>/`, Mbed OS 5.15
 - **Renamed or removed APIs:** the user button is **`BUTTON1`** (`USER_BUTTON` no longer exists). `Serial` was removed: use `printf`, whose baud rate is set by `platform.stdio-baud-rate` in `mbed_app.json`, kept at 9600 to match `monitor_speed`.
 - **Pin names and PWM timers** (D5 TIM3_CH1, D6 TIM2_CH3, D9 TIM3_CH2, …) match the table in `docs/sensors.md`. `ADC_TEMP` exists in OS 6 too.
 - **Two Mbed packages side by side:** PlatformIO keeps OS 6.17 in `~/.platformio/packages/framework-mbed/` and OS 5.15.6 in `framework-mbed@6.51506.231105/`. When checking an API, look in the right one.
-- **Ignore framework warnings:** an OS 6 build prints hundreds of them (cellular, Cordio, …). To check our own code, grep the build log for `src/main.cpp`.
+- **Ignore framework warnings:** an OS 6 build prints hundreds of them (cellular, Cordio, …). To check our own code, grep the build log for `src/` (all our files, also when a project is split into several `.cpp` files).
 
 `pio` must resolve to `~/.local/bin/pio`, a symlink to `~/.platformio/penv/bin/pio` (PlatformIO 6.2). `/usr/bin/pio` is a broken apt package (PlatformIO 4.3.4) that crashes with `AttributeError: ... resultcallback`. If a shell hits it, run `hash -r` or call `~/.platformio/penv/bin/pio` directly. No virtualenv is needed.
 
@@ -138,7 +152,7 @@ There are no unit tests. Verify in this order:
 
 **Checking the board from a non-interactive shell:**
 - Read the serial port with pyserial from PlatformIO's Python (`~/.platformio/penv/bin/python`, `serial.Serial('/dev/ttyACM0', 9600)`). Plain `cat /dev/ttyACM0` is unreliable, and stale lines can stay buffered after a re-flash.
-- To capture start-up messages, open the port first, then reset the board without re-flashing: `~/.platformio/packages/tool-openocd/bin/openocd -s ~/.platformio/packages/tool-openocd/openocd/scripts -f interface/stlink.cfg -f target/stm32f4x.cfg -c "init; reset run; shutdown"`.
+- Use the program's baud rate (9600, but `motion` uses 115200). To capture start-up messages, open the port first, then reset the board without re-flashing: `~/.platformio/packages/tool-openocd/bin/openocd -s ~/.platformio/packages/tool-openocd/openocd/scripts -f interface/stlink.cfg -f target/stm32f4x.cfg -c "init; reset run; shutdown"`.
 - **Before flashing, check what's wired.** A program that drives pins the user has wired differently (for example the BLE shield's D3 vs the ultrasonic Echo on D3) can damage hardware. Reading the current serial output first shows what's running.
 
 ### Build configuration (non-obvious, don't "clean up")

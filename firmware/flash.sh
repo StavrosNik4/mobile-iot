@@ -87,7 +87,7 @@ else
 fi
 
 if [ "$sim" -eq 1 ] && [ ${#project[@]} -gt 0 ]; then
-    echo ">>> '$program' can't run in the simulator (Renode has no model of the BLE shield)." >&2
+    echo ">>> '$program' can't run in the simulator (Renode has no model of the BLE shield or external sensors)." >&2
     echo ">>> Flash it to the board instead: $0 $program -m" >&2
     exit 2
 fi
