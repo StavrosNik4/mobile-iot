@@ -14,7 +14,7 @@ Use the **round RGB LED module** from the 37-sensor kit: it has resistors built 
 | `-` (common) | **GND** |
 
 - The pins are labelled on the module. These three pins are free: the BLE shield uses D3, D7, D11, D12, A0 and A1.
-- The X-NUCLEO-IDB05A1 has pass-through headers on top, so you can plug the wires into the **shield's** D5/D6/D9/GND sockets. If it doesn't, use the Nucleo's long side headers (ST morpho): D5 = **PB4**, D6 = **PB10**, D9 = **PC7**, and any **GND** pin.
+- The X-NUCLEO-IDB05A1 has **Arduino sockets on top** (confirmed by the lab photos), so plug the wires straight into the **shield's** D5/D6/D9/GND sockets: D5 and D6 are the 6th and 7th sockets of CN9 (D0–D7), and D9 is the 2nd socket of CN5 (D8–D15). Alternatively, use the Nucleo's long side headers (ST morpho): D5 = **PB4**, D6 = **PB10**, D9 = **PC7**.
 - Plug the wires in with the USB unplugged.
 
 ## Run

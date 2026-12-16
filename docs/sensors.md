@@ -248,6 +248,56 @@ bool mpu_read(float acc_g[3], float gyro_dps[3], float &temp_c) {
 ```
 Lying flat, it reads about `acc = (0, 0, 1) g`. Tilt angle: `atan2f(acc_g[0], acc_g[2]) * 57.3f` degrees.
 
+### Adafruit FLORA LSM9DS0: accelerometer + gyroscope + compass (not in the Elegoo kits)
+- A round "wearable" board with **6 sew-on pads and no pins**: `3V`, `GND`, `SDA` ×2, `SCL` ×2. Use crocodile clips, or solder wires to the pads. Photos: `photos_screenshots/IMG_1481.jpeg` (git-ignored).
+- **Power from 3V3 only** (`3V` → 3V3, not 5V). `SDA` → **D14**, `SCL` → **D15**, `GND` → GND. These pins are free with the BLE shield on.
+- It's **two I2C devices in one chip**: accelerometer + magnetometer ("XM") at **`0x1D`**, gyroscope at **`0x6B`**. These addresses come from Adafruit's library; if the WHO_AM_I check below fails, try `0x1E` / `0x6A`. Neither clashes with the MPU-6050 or RTC (`0x68`).
+- **Little-endian** data (low byte first), unlike the MPU-6050. Setting bit 7 of the register address (`| 0x80`) makes the chip auto-increment, so 6 bytes can be read at once.
+- Scales at the default ranges: accelerometer ±2 g = **0.061 mg per count**, gyroscope ±245 °/s = **8.75 m°/s per count** (data at `0x28` on the gyro address), magnetometer ±4 gauss = **0.16 mgauss per count** (data at `0x08` on the XM address; enable it by writing `0xF0` to `0x24`, `0x20` to `0x25` and `0x00` to `0x26`).
+- The code uses integer maths only, so it also prints correctly on Mbed OS 6, whose `printf` has no `%f`.
+```cpp
+I2C lsm_i2c(I2C_SDA, I2C_SCL);              // D14 = SDA, D15 = SCL
+const int LSM_XM = 0x1D << 1;               // accelerometer + magnetometer (Mbed wants 8-bit addresses)
+const int LSM_G  = 0x6B << 1;               // gyroscope
+
+static bool lsm_write(int addr, char reg, char value) {
+    char buf[2] = {reg, value};
+    return lsm_i2c.write(addr, buf, 2) == 0;
+}
+
+static bool lsm_read(int addr, char reg, char *data, int len) {
+    if (len > 1) reg |= 0x80;               // auto-increment through consecutive registers
+    if (lsm_i2c.write(addr, &reg, 1, true) != 0) return false;   // true = repeated start
+    return lsm_i2c.read(addr, data, len) == 0;
+}
+
+// Check the chip answers, then switch on the accelerometer and gyroscope.
+bool lsm9ds0_init() {
+    char id_xm = 0, id_g = 0;
+    lsm_read(LSM_XM, 0x0F, &id_xm, 1);      // WHO_AM_I_XM, should be 0x49
+    lsm_read(LSM_G, 0x0F, &id_g, 1);        // WHO_AM_I_G,  should be 0xD4
+    printf("LSM9DS0 WHO_AM_I: XM=0x%02X (want 0x49), G=0x%02X (want 0xD4)\r\n", id_xm, id_g);
+    if (id_xm != 0x49 || id_g != 0xD4) return false;
+    lsm_write(LSM_XM, 0x20, 0x67);          // CTRL_REG1_XM: accelerometer 100 Hz, X/Y/Z on
+    lsm_write(LSM_XM, 0x21, 0x00);          // CTRL_REG2_XM: ±2 g
+    lsm_write(LSM_G, 0x20, 0x0F);           // CTRL_REG1_G: gyroscope on, X/Y/Z on
+    return true;
+}
+
+// Acceleration in milli-g. Lying flat (chip up) it reads about (0, 0, +1000).
+bool lsm9ds0_accel_mg(int acc_mg[3]) {
+    char d[6];
+    if (!lsm_read(LSM_XM, 0x28, d, 6)) return false;            // OUT_X_L_A .. OUT_Z_H_A
+    for (int i = 0; i < 3; i++) {
+        int16_t raw = (int16_t)((d[2 * i + 1] << 8) | d[2 * i]);   // little-endian
+        acc_mg[i] = raw * 61 / 1000;                             // 0.061 mg per count
+    }
+    return true;
+}
+// Usage: if (lsm9ds0_init()) { int a[3]; lsm9ds0_accel_mg(a); printf("%d %d %d mg\r\n", a[0], a[1], a[2]); }
+```
+- Ideas for BLE: send the tilt or "the board was shaken" as notifications. Unlike the GY-521, it also has a compass.
+
 ### Sound sensor (big / small microphone) (37 kit L16)
 - `AO` = microphone signal, `DO` = high when louder than the pot threshold. Power **3V3**.
 - For "loudness", sample `AO` quickly (for example 200 samples) and take max − min. For "clap detected", use `DO` with `InterruptIn`. Set the threshold: turn the pot until the module's LED2 just goes off in a quiet room.
@@ -370,6 +420,6 @@ They're all simple digital or analog modules that work with the section 4 patter
 
 ## Verified
 
-- **Compiles:** every C++ snippet in this file was compiled together for the NUCLEO-F401RE with this project's `platformio.ini` (Mbed OS 5.15.6) on 2026-12-10, with no errors or warnings in our code.
+- **Compiles:** every C++ snippet in this file was compiled together for the NUCLEO-F401RE with this project's `platformio.ini` (Mbed OS 5.15.6) on 2026-12-10 (re-checked 2026-12-16 with the LSM9DS0 section added), with no errors or warnings in our code. The LSM9DS0 code was also compiled on **Mbed OS 6.17** (2026-12-16). The LSM9DS0 hasn't been tried on the board yet: run `lsm9ds0_init()` first, because its WHO_AM_I check confirms the I2C addresses.
 - **Runs in Renode:** the snippets ran in the simulator without crashing. `printf` with floats works, and the DHT11 and HC-SR04 code **time out cleanly** when no sensor is connected (they return `false` / `-1` instead of hanging).
 - **Not checked yet:** values from real sensors. Renode's ADC always reads 0, so the `ADC_TEMP`, NTC and LDR maths haven't been checked against real readings. On the board, only the HC-SR04 has been tested so far. When another sensor works there, add "✓ tested on board" next to it.

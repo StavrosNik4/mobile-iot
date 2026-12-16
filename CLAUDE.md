@@ -11,8 +11,9 @@ A university mobile IoT project with two independent parts:
 
 The course exam needs an Android app and a firmware that **interact**, and you must be able to explain both.
 
-**Project decisions (2026-12-11):**
-- **Minimum scope: one sensor + one actuator**, linked to the app over BLE. Build up from there by trial and error in the lab. Don't plan for many features up front.
+**Project decisions (2026-12-11, updated 2026-12-16):**
+- **The professor's answer (2026-12-16): there are no minimum requirements for the firmware or the app.** What counts is the **communication between the two**, used to make something. So judge ideas by how clearly the phone ↔ board interaction works, not by how many sensors or features they have.
+- **The team's own baseline: one sensor + one actuator**, linked to the app over BLE. Build up from there by trial and error in the lab. Don't plan for many features up front.
 - **Sensors:** all the lab's Elegoo kit modules are available (`docs/sensors.md`). There's no need to use many, or the most advanced ones: prefer simple, reliable modules.
 - **Sample code:** the course's BLE example is `BLE_GattServer_CharacteristicUpdates/` (firmware only, no Android code). The user can download more examples from the course page: ask for them when they would help, instead of guessing.
 - **Test phone:** no specific Android version. Keep the app's current minSdk 24 / target 37.
@@ -22,9 +23,11 @@ The course exam needs an Android app and a firmware that **interact**, and you m
 - `sensors.md`: the lab sensors on the Nucleo (see `guides/` below).
 - `notes.md`: the team's free-form scratch notes. Don't restructure it unless asked.
 
+`photos_screenshots/` (git-ignored, about 20 MB) holds lab photos of the equipment, with a `README.md` describing each one: the Nucleo + X-NUCLEO-IDB05A1 (it has Arduino **sockets on top**), the breadboard setup (HC-SR04, buzzer module, bare RGB LED with one resistor per colour, `ble_rgb` running purple), and an **Adafruit FLORA LSM9DS0** 9-axis sensor. To look at a photo, make a small copy first, because they're 12 MP: `pymupdf.open(path)[0].get_pixmap(matrix=pymupdf.Matrix(0.25, 0.25))` applies the EXIF rotation.
+
 `slides/` (git-ignored) holds the course PDFs: lectures `1`–`5` and `Practical class 01`–`16`. The local copies have had their password removed. If a fresh download from the course site is locked, ask the user for the password, which is not stored in the repo. To read them, use pymupdf from the git-ignored `.venv`: `.venv/bin/python -I`, then `doc = pymupdf.open(path); page.get_text()`. Some pages are images only; render them with `page.get_pixmap(dpi=60).save(...)` and look at the result. `docs/slides.md` (git-tracked) is the summary of what the course teaches for the mobile side.
 
-`guides/` (also git-ignored, so local only) holds the lab's Elegoo sensor-kit PDFs, which are written for an Arduino UNO. **`docs/sensors.md`** (git-tracked) translates them to the NUCLEO-F401RE. It has a pin/PWM-timer table, the pins the BLE shield takes, 3.3 V rules, code for each module, and (section 8) the **resistor colour code and LED resistor values at 3.3 V**. Read it before wiring a sensor or writing sensor code, and mark a sensor "✓ tested on board" there once it works on the real board. Its snippets were compiled for **Mbed OS 5**. In an OS 6 project, port them as described under "Firmware → Mbed OS 6 gotchas".
+`guides/` (also git-ignored, so local only) holds the lab's Elegoo sensor-kit PDFs, which are written for an Arduino UNO. **`docs/sensors.md`** (git-tracked) translates them to the NUCLEO-F401RE. It covers the Elegoo modules plus the **Adafruit FLORA LSM9DS0** (I2C 9-axis: accelerometer/magnetometer at `0x1D`, gyroscope at `0x6B`, 3.3 V only, sew-on pads). It has a pin/PWM-timer table, the pins the BLE shield takes, 3.3 V rules, code for each module, and (section 8) the **resistor colour code and LED resistor values at 3.3 V**. Read it before wiring a sensor or writing sensor code, and mark a sensor "✓ tested on board" there once it works on the real board. Its snippets were compiled for **Mbed OS 5**. In an OS 6 project, port them as described under "Firmware → Mbed OS 6 gotchas".
 
 ## Phone ↔ board link: Bluetooth Low Energy
 
