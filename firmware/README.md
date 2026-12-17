@@ -15,6 +15,7 @@ The `platform_packages` line in `platformio.ini` pins `framework-mbed @ 6.51506.
 | `flash.sh` | Build + flash a program: `./flash.sh ultrasonic` (`-m` serial monitor, `--sim` simulator, `-l` list) |
 | `ble/` | **BLE test** (X-NUCLEO-IDB05A1 shield + nRF Connect): a separate PlatformIO project on **Mbed OS 6.17**, because the shield's driver only exists in OS 6. `./flash.sh ble -m`. See [`ble/README.md`](ble/README.md). |
 | `ble_rgb/` | **BLE → RGB LED**: write a colour (`FF0000` …) from nRF Connect to an external RGB module on D5/D6/D9. Same Mbed OS 6 setup as `ble/`. `./flash.sh ble_rgb -m`. See [`ble_rgb/README.md`](ble_rgb/README.md). |
+| `motion/` | **Motion controller**: Adafruit LSM9DS0 (accelerometer + gyroscope + compass) → pitch/roll/yaw/heading, 25 lines/s at **115200 baud**. B1 short = zero yaw, hold 2 s = compass calibration. Mbed OS 6, split into `lsm9ds0.*` / `orientation.*` / `main.cpp`. `./flash.sh motion -m`. Includes a **Python/OpenGL 3D viewer** for the PC (`motion/viewer/`). See [`motion/README.md`](motion/README.md). |
 | `scripts/select_program.py` | Chooses which `src/<program>/` is built (see "Programs" below) |
 | `platformio.ini` | Board, framework, pinned Mbed OS version, upload settings |
 | `.mbedignore` | Skips Mbed OS features we don't use (networking, BLE, storage...). This keeps builds fast and avoids a broken nanostack file in PlatformIO's OS 5 package. Remove a line if you need that feature. |

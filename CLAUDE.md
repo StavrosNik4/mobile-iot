@@ -6,8 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A university mobile IoT project with two independent parts:
 
-- `firmware/`: C++ firmware for the **NUCLEO-F401RE** board, built with PlatformIO. The main target is **Mbed OS 6**: one separate PlatformIO project per idea (`firmware/ble/`, `firmware/ble_rgb/`, `firmware/motion/`). An **Mbed OS 5** project (`firmware/src/`, runnable in the Renode simulator) is kept as a fallback.
-- `mobile/`: Android app (Kotlin, Jetpack Compose, Gradle Kotlin DSL, package `com.example.iot_project`).
+- `firmware/`: C++ firmware for the **NUCLEO-F401RE** board, built with PlatformIO. The main target is **Mbed OS 6**: one separate PlatformIO project per idea (`firmware/ble/`, `firmware/ble_rgb/`, `firmware/motion/`; `motion` also has a Python/OpenGL PC viewer in `firmware/motion/viewer/`). An **Mbed OS 5** project (`firmware/src/`, runnable in the Renode simulator) is kept as a fallback.
+- `mobile/`: Android app (Kotlin, Gradle Kotlin DSL, package `com.example.iot_project`). It's **still the untouched Jetpack Compose template**: no app code yet.
 
 The course exam needs an Android app and a firmware that **interact**, and you must be able to explain both.
 
@@ -15,7 +15,10 @@ The course exam needs an Android app and a firmware that **interact**, and you m
 - **The professor's answer (2026-12-16): there are no minimum requirements for the firmware or the app.** What counts is the **communication between the two**, used to make something. So judge ideas by how clearly the phone ↔ board interaction works, not by how many sensors or features they have.
 - **The team's own baseline: one sensor + one actuator**, linked to the app over BLE. Build up from there by trial and error in the lab. Don't plan for many features up front.
 - **Sensors:** all the lab's Elegoo kit modules are available (`docs/sensors.md`). There's no need to use many, or the most advanced ones: prefer simple, reliable modules.
-- **Sample code:** the course's BLE example is `BLE_GattServer_CharacteristicUpdates/` (firmware only, no Android code). The user can download more examples from the course page: ask for them when they would help, instead of guessing.
+- **Sample code from the course** (both in the repo root and git-ignored):
+  - `BLE_GattServer_CharacteristicUpdates/`: the firmware BLE example (Mbed OS 6.16).
+  - **`ble-starter-android/ble-starter-android-master/`**: the Android BLE example, Punch Through's "Android BLE Starter App" (see "Mobile app → Course BLE starter").
+  - The user can download more from the course page: ask for them when they would help, instead of guessing.
 - **Test phone:** no specific Android version. Keep the app's current minSdk 24 / target 37.
 
 `docs/` (git-tracked) holds the project's own notes:
@@ -29,11 +32,35 @@ The course exam needs an Android app and a firmware that **interact**, and you m
 
 `guides/` (also git-ignored, so local only) holds the lab's Elegoo sensor-kit PDFs, which are written for an Arduino UNO. **`docs/sensors.md`** (git-tracked) translates them to the NUCLEO-F401RE. It covers the Elegoo modules plus the **Adafruit FLORA LSM9DS0** (I2C 9-axis: accelerometer/magnetometer at `0x1D`, gyroscope at `0x6B`, 3.3 V only, sew-on pads). It has a pin/PWM-timer table, the pins the BLE shield takes, 3.3 V rules, code for each module, and (section 8) the **resistor colour code and LED resistor values at 3.3 V**. Read it before wiring a sensor or writing sensor code, and mark a sensor "✓ tested on board" there once it works on the real board. Its snippets were compiled for **Mbed OS 5**. In an OS 6 project, port them as described under "Firmware → Mbed OS 6 gotchas".
 
+## Status and next steps (agreed direction, 2026-12-17)
+
+**Where we are:**
+- BLE works in both directions (`ble`, `ble_rgb`, tested with nRF Connect).
+- The **motion controller** (`firmware/motion`, LSM9DS0) works on the board, and the user tested the 3D viewer: "works pretty well". Whether that included a hand test of the compass calibration and the yaw return-to-zero wasn't confirmed, so ask before marking them ✓.
+- The Android app hasn't been started.
+
+**The proposed project (to confirm with the team):** the motion controller drives a **tilt game on the phone**, a 2D top-view version of the viewer's plate-and-ball. The board gives **feedback** (RGB LED colour or buzzer) when you score. So BLE carries data **both ways**: board → phone = orientation, phone → board = commands + feedback. That also covers the team's one-sensor + one-actuator baseline.
+
+**Next steps, in order:**
+1. **Firmware: a new folder `firmware/motion_ble/`** (one folder per idea; `motion` and its viewer stay as the reference and debugging tool). It combines `motion` with the `ble`/`ble_rgb` patterns.
+   - **Proposed GATT table** (not built yet): device `IoT-Motion`, service `0000c000-74c5-4dc0-aeb0-3b8180d4be95`.
+     - **Orientation** `…c001…`: notify, pitch/roll/yaw as 3 × int16 LE, hundredths of a degree, about 25/s.
+     - **Command** `…c002…`: write, 1 byte: zero yaw / recalibrate the gyro / start the compass calibration (what B1 does).
+     - **Feedback** `…c003…`: write, an RGB colour (3 bytes, like `ble_rgb`) and/or a buzzer beep.
+   - **Pins:** shield D3/D7/D11/D12/A0/A1, LSM9DS0 D14/D15, RGB D5/D6/D9. No clashes.
+   - **Timing:** the 100 Hz sensor loop has to share the main thread with BLE's event processing. Run it from the `EventQueue` (`call_every(10ms)`) instead of a blocking `while` loop.
+   - **Test with nRF Connect** before the app exists.
+2. **App:**
+   - **(a)** Review `ble-starter-android/` in detail. Then the user settles the **XML vs Compose** decision: the starter uses XML + View Binding, like the course.
+   - **(b)** First version: scan → connect to `IoT-Motion` → live pitch/roll/yaw + buttons for the commands.
+   - **(c)** The game screen (tilt → ball), sending LED/beep feedback when you score.
+3. **Team handover:** the user is away on Friday. They were offered a short `docs/handover.md` (status, how to run things, these next steps); write it if they ask.
+
 ## Phone ↔ board link: Bluetooth Low Energy
 
 The link will be **BLE** (decided 2026-12-10). Lecture 4, "Communication Protocols", pages 10–18, covers it, but only the theory.
 
-**Hardware and library (decided 2026-12-11):** the lab uses ST's **X-NUCLEO-IDB05A1** shield (BlueNRG-MS) on top of the Nucleo. Its driver is Mbed OS 6's `COMPONENT_BlueNRG_MS`, which **Mbed OS 5.15 doesn't have**. The lab's example `BLE_GattServer_CharacteristicUpdates/` (repo root, git-ignored, 1.5 GB because it bundles its own copy of Mbed OS) uses **Mbed OS 6.16**. The shield takes **D3 (SPI SCK), D7 (reset), D11 (MOSI), D12 (MISO), A0 (IRQ) and A1 (CS)**. D13/LD2 stays free. Whether the professor gives Android sample code is still open.
+**Hardware and library (decided 2026-12-11):** the lab uses ST's **X-NUCLEO-IDB05A1** shield (BlueNRG-MS) on top of the Nucleo. Its driver is Mbed OS 6's `COMPONENT_BlueNRG_MS`, which **Mbed OS 5.15 doesn't have**. The lab's example `BLE_GattServer_CharacteristicUpdates/` (repo root, git-ignored, 1.5 GB because it bundles its own copy of Mbed OS) uses **Mbed OS 6.16**. The shield takes **D3 (SPI SCK), D7 (reset), D11 (MOSI), D12 (MISO), A0 (IRQ) and A1 (CS)**. D13/LD2 stays free. The Android-side sample is `ble-starter-android/` (see "Mobile app").
 
 **BLE programs (Mbed OS 6, each a separate PlatformIO project; run with `./flash.sh <name> -m`).** These are **test tables**, not yet the final protocol. Custom UUIDs share the base `xxxxxxxx-74c5-4dc0-aeb0-3b8180d4be95`, with the first 4 bytes `0000a00N` for `ble` and `0000b00N` for `ble_rgb`; use a new prefix for new services. Every characteristic has a User Description (`0x2901`) with its name. Write authorization rejects malformed writes, so nRF Connect shows an error.
 
@@ -108,12 +135,27 @@ Decided 2026-12-11. The BLE shield's driver and the course's BLE example need **
 
 **Ideas so far:**
 - `ble`, `ble_rgb`: the BLE tests (tables above).
-- **`motion`** (2026-12-16): a handheld motion controller (teammate's idea: tilt/rotation → app animation, game or art).
-  - **Firmware-only prototype:** the Adafruit FLORA **LSM9DS0** on I2C (D14/D15, 3V3) prints acceleration/gyro/magnetometer values plus pitch/roll (complementary filter, 0.98 gyro), yaw (gyro only, B1 re-zeros it and re-measures the gyro bias) and a tilt-compensated compass heading. No BLE yet; `IoT-Motion` / `0000c00N-…` are reserved for it.
-  - Its serial runs at **115200 baud** (both `mbed_app.json` and `monitor_speed`), unlike the others' 9600.
-  - Sensor ranges: ±4 g, ±500 °/s, ±4 gauss.
-  - Axis signs are switched by `*_RATE_SIGN` in `orientation.cpp`.
-  - **Status:** it builds, flashes and correctly reports "[no answer]" with no sensor connected (2026-12-16). It hasn't run with the LSM9DS0 wired yet. The README's movement checklist is the board test.
+- **`motion`** (2026-12-16, updated 2026-12-17): a handheld motion controller (teammate's idea: tilt/rotation → app animation, game or art). No BLE yet; `IoT-Motion` / `0000c00N-…` are reserved for it.
+  - **Firmware:**
+    - **Sensor:** the Adafruit FLORA **LSM9DS0** on I2C (D14/D15, 3V3), ranges **±4 g, ±2000 °/s** (`CTRL_REG4_G` = `0xA0`), **±4 gauss**.
+    - **Timing:** loop at 100 Hz on fixed ticks (`ThisThread::sleep_until` + `Kernel::Clock`, resynced only when > 50 ms late). It prints the human-readable line **25/s** at **115200 baud** (unlike the others' 9600). Measured: exactly 25.0 lines/s. Plain `sleep_for` gave 18/s, because printing a line takes about 13 ms.
+  - **`orientation.cpp`:**
+    - **Tilt-corrected gyro rates** (Euler-angle rate equations), not one gyro axis per angle.
+    - **Pitch/roll:** complementary filter (0.98 gyro, written with `wrap180` so 180→−180 roll isn't averaged to 0).
+    - **Yaw:** gyro, plus after the compass calibration a 0.01/step pull towards the compass yaw, skipped while |field| is off by more than ±25 %.
+    - **Compass calibration:** per-axis min/max → hard-iron offset + diagonal soft-iron scale. Refused if any axis range is < 300 mG.
+    - **Signs:** the per-gyro-axis `GYRO_*_SIGN` are +1 (confirmed on the board). `HEADING_TO_YAW_SIGN` = **+1**: re-analysing the first log with its offset removed, heading and yaw turned the same way 25:6. The uncalibrated log had suggested −1, which was wrong.
+  - **Button B1:** short (< 1 s) = gyro bias + zero yaw. Hold ≥ 2 s (LD2 lights to say "release") = 15 s compass calibration. It's **runtime only** (lost at reset, by the user's choice).
+  - **Verified (2026-12-17):**
+    - On the board: WHO_AM_I OK, 25.0 lines/s, pitch/roll good.
+    - **Host simulation of the maths** (compile `orientation.cpp` with a stub `mbed.h` and feed synthetic ZYX motion): old yaw 85° off vs new 1°, 1 °/s gyro bias over 30 s: 27° without the compass vs 0.1° with it, and the calibration recovers the offsets to 1 mG.
+    - **By the user (2026-12-17):** the viewer, live with the board, "works pretty well". Whether the compass calibration and the yaw return-to-zero were tried by hand (README movement checklist steps 7–8) isn't confirmed yet.
+  - **Viewer: `firmware/motion/viewer/`** (Python, pygame + PyOpenGL fixed pipeline, its own `.venv` from `requirements.txt`).
+    - Parses the firmware's exact data line (`data_source.py`, keep in sync with `print_line()` in `main.cpp`). Unparsable lines containing `|` are half lines and are ignored; other non-data lines are shown as the board status.
+    - Two scenes (`scenes.py`): the object copies the orientation; the plate + ball is a game. Device → GL axes: X→−Z, Y→−X, Z→+Y, rotations yaw→pitch→roll, and `--flip` reverses axes.
+    - Sources: serial (auto `/dev/ttyACM*`), `--replay FILE --rate N` (`samples/output_2026-12-17.txt` is the 10/s first-test log), `--keyboard`.
+    - **Headless testing:** `--selftest` (parse only; 106/106) and `--screenshot PNG --frames N` (the shot is taken **before** the buffer swap; after `flip()` it would read a stale frame). Look at the PNG with the Read tool. Verified with the replay, the keyboard and **live from the board** (25.0 lines/s).
+    - Only one program can open the serial port at a time.
 
 The **OS 5 project** (`firmware/platformio.ini` + `src/<program>/`, Mbed OS 5.15.6) stays **working and untouched**, so the user can switch back if the course requires OS 5. Code in it must keep using OS 5 APIs: `thread_sleep_for(ms)`, `wait_ms()`, `ThisThread::sleep_for(uint32_t ms)`, `Serial`, `USER_BUTTON`. Don't use OS 6 APIs there: no chrono literals (`500ms`), no `ThisThread::sleep_for(chrono)`, no `BufferedSerial`. In OS 6 projects those OS 6 APIs are fine.
 
@@ -135,6 +177,12 @@ pio run -t clean
 ./flash.sh ble_rgb -m                     # BLE → external RGB LED (D5/D6/D9)
 pio run -d ble_rgb                        # build an OS 6 project with plain pio (-t upload to flash)
 pio device monitor -d ble_rgb             # serial console of an already-flashed OS 6 program
+./flash.sh motion -m                      # motion controller (LSM9DS0), 115200 baud
+pio run -d motion -t nobuild -t upload    # re-flash the last build without compiling
+# PC viewer for motion (close any serial monitor first; one-time: python3 -m venv .venv && .venv/bin/pip install -r requirements.txt)
+cd motion/viewer && .venv/bin/python viewer.py            # live from /dev/ttyACM*
+.venv/bin/python viewer.py --replay samples/output_2026-12-17.txt --rate 10   # no board
+.venv/bin/python viewer.py --selftest                     # headless: parse the sample log
 PROGRAM=ultrasonic pio run                # build one program with plain pio
 pio run -t upload                         # flash over ST-Link only (needs the board)
 pio device monitor                        # serial console, 9600 baud
@@ -184,7 +232,17 @@ There are no unit tests. Verify in this order:
 
 The course never shows Android BLE code; it covers only BLE/GATT theory. The app still needs that code for the board link, so keep it minimal and follow "Phone ↔ board link" above.
 
-**Open decision on the UI toolkit:** the course uses XML layouts + Views only, but `mobile/` is currently a Jetpack Compose template. The user hasn't chosen between migrating to XML Views and keeping Compose for the UI. Ask which toolkit to use before building new screens, and don't migrate on your own. The trade-offs are in `docs/slides.md`.
+**Open decision on the UI toolkit:** the course uses XML layouts + Views only, but `mobile/` is currently a Jetpack Compose template. The course's Android BLE starter also uses XML + View Binding, which points towards migrating to XML. The user hasn't chosen yet. Ask which toolkit to use before building new screens, and don't migrate on your own. The trade-offs are in `docs/slides.md`.
+
+### Course BLE starter (`ble-starter-android/ble-starter-android-master/`)
+- **What it is:** Punch Through's "Android BLE Starter App" (MIT licence), the course's Android BLE example. It hasn't been reviewed in detail yet; that's the next app step.
+- **First look:**
+  - Kotlin, **XML layouts + View Binding**, `RecyclerView` adapters (`ScanResultAdapter`, `CharacteristicAdapter`).
+  - `MainActivity` (scan) → `BleOperationsActivity` (read/write/notify).
+  - **`ble/ConnectionManager.kt`**: a queue that runs one GATT operation at a time, as Android requires.
+  - `PermissionsHelper.kt`: runtime Bluetooth permissions.
+- **Build setup:** old Groovy Gradle (`kotlin-android`, AGP 8.3, Kotlin 1.9), minSdk 21, compile/target 34.
+- **Using it in our app:** reuse its ideas or code in `mobile/` with our Kotlin DSL / version catalog / AGP 9 setup; don't copy its Gradle files. Because the code isn't ours, check its licence and say where any copied code comes from.
 
 The practicals use old Groovy `build.gradle` files with `kotlin-android`/`kapt`. Translate their dependencies into `gradle/libs.versions.toml` + `build.gradle.kts`; don't copy them verbatim.
 

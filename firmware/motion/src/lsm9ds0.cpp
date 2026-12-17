@@ -19,7 +19,7 @@ static const char OUT_X_L_G    = 0x28;  // gyroscope X/Y/Z, 6 bytes
 
 /* Scales for the ranges chosen in begin() */
 static const float ACC_MG_PER_COUNT     = 0.122f;   // +-4 g
-static const float GYRO_DPS_PER_COUNT   = 0.0175f;  // +-500 degrees/s
+static const float GYRO_DPS_PER_COUNT   = 0.07f;    // +-2000 degrees/s
 static const float MAG_MGAUSS_PER_COUNT = 0.16f;    // +-4 gauss
 
 Lsm9ds0::Lsm9ds0(PinName sda, PinName scl) : _i2c(sda, scl)
@@ -41,14 +41,14 @@ bool Lsm9ds0::begin()
     // Accelerometer: 100 Hz, block data update (high/low bytes always from the same sample), X/Y/Z on
     // and +-4 g, because shaking a hand controller easily goes past 2 g.
     // Magnetometer: high resolution, 50 Hz, +-4 gauss, continuous measuring.
-    // Gyroscope: on, 95 Hz, X/Y/Z on, +-500 degrees/s (a quick wrist turn exceeds 245), block data update.
+    // Gyroscope: on, 95 Hz, X/Y/Z on, +-2000 degrees/s (shaking reached 449 deg/s, close to the +-500 limit), block data update.
     return write_reg(ADDR_XM, CTRL_REG1_XM, 0x6F)
         && write_reg(ADDR_XM, CTRL_REG2_XM, 0x08)
         && write_reg(ADDR_XM, CTRL_REG5_XM, 0xF0)
         && write_reg(ADDR_XM, CTRL_REG6_XM, 0x20)
         && write_reg(ADDR_XM, CTRL_REG7_XM, 0x00)
         && write_reg(ADDR_G, CTRL_REG1_G, 0x0F)
-        && write_reg(ADDR_G, CTRL_REG4_G, 0x90);
+        && write_reg(ADDR_G, CTRL_REG4_G, 0xA0);
 }
 
 bool Lsm9ds0::read(MotionSample &sample)

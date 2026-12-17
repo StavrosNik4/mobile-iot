@@ -1,0 +1,106 @@
+acc[mg] x=    19 y=   381 z=   886 | gyro[dps] x=  -0.2 y=   0.2 z=   0.0 | mag[mG] x= -711 y=  316 z=  539 | pitch=  -1.2 roll=  23.1 yaw=   0.0 heading= 186.7
+acc[mg] x=    19 y=   382 z=   882 | gyro[dps] x=   0.1 y=  -0.3 z=  -0.2 | mag[mG] x= -710 y=  316 z=  537 | pitch=  -1.3 roll=  23.1 yaw=   0.0 heading= 186.8
+acc[mg] x=    23 y=   382 z=   883 | gyro[dps] x=  -0.2 y=   0.3 z=  -0.1 | mag[mG] x= -711 y=  316 z=  539 | pitch=  -1.3 roll=  23.1 yaw=   0.0 heading= 186.7
+acc[mg] x=    21 y=   374 z=   893 | gyro[dps] x=   0.1 y=  -0.2 z=   0.0 | mag[mG] x= -712 y=  316 z=  543 | pitch=  -1.3 roll=  23.1 yaw=   0.0 heading= 186.6
+acc[mg] x=    14 y=   379 z=   888 | gyro[dps] x=  -0.1 y=  -0.4 z=  -0.1 | mag[mG] x= -710 y=  315 z=  539 | pitch=  -1.3 roll=  23.1 yaw=   0.0 heading= 186.6
+acc[mg] x=    21 y=   384 z=   885 | gyro[dps] x=   0.0 y=  -0.2 z=   0.1 | mag[mG] x= -711 y=  316 z=  538 | pitch=  -1.3 roll=  23.1 yaw=   0.0 heading= 186.7
+acc[mg] x=    20 y=   379 z=   885 | gyro[dps] x=   0.1 y=   0.3 z=   0.1 | mag[mG] x= -711 y=  316 z=  539 | pitch=  -1.3 roll=  23.2 yaw=   0.0 heading= 186.7
+acc[mg] x=    25 y=   381 z=   884 | gyro[dps] x=   0.0 y=   0.2 z=   0.0 | mag[mG] x= -710 y=  315 z=  534 | pitch=  -1.3 roll=  23.2 yaw=   0.0 heading= 186.8
+acc[mg] x=    25 y=   382 z=   886 | gyro[dps] x=  -0.3 y=   0.4 z=  -0.1 | mag[mG] x= -711 y=  316 z=  540 | pitch=  -1.3 roll=  23.2 yaw=   0.0 heading= 186.7
+acc[mg] x=    24 y=   380 z=   887 | gyro[dps] x=  -0.1 y=   0.0 z=   0.0 | mag[mG] x= -710 y=  316 z=  539 | pitch=  -1.3 roll=  23.2 yaw=   0.0 heading= 186.6
+acc[mg] x=    21 y=   376 z=   887 | gyro[dps] x=   0.1 y=   0.1 z=  -0.1 | mag[mG] x= -712 y=  316 z=  537 | pitch=  -1.2 roll=  23.2 yaw=   0.0 heading= 186.7
+acc[mg] x=    23 y=   379 z=   893 | gyro[dps] x=   0.1 y=   0.0 z=   0.1 | mag[mG] x= -711 y=  315 z=  539 | pitch=  -1.3 roll=  23.2 yaw=   0.0 heading= 186.6
+acc[mg] x=    37 y=   383 z=   888 | gyro[dps] x=  -0.3 y=  -0.9 z=   0.2 | mag[mG] x= -710 y=  316 z=  538 | pitch=  -1.3 roll=  23.2 yaw=   0.0 heading= 186.7
+acc[mg] x=    22 y=   384 z=   885 | gyro[dps] x=   0.1 y=  -0.1 z=   0.0 | mag[mG] x= -710 y=  316 z=  538 | pitch=  -1.2 roll=  23.2 yaw=   0.0 heading= 186.7
+acc[mg] x=   313 y=  -198 z=  1499 | gyro[dps] x=   2.4 y=  16.7 z=  20.6 | mag[mG] x= -704 y=  309 z=  540 | pitch=  -1.4 roll=  22.5 yaw=   0.9 heading= 186.8
+acc[mg] x=  -494 y=   384 z=   802 | gyro[dps] x=  39.5 y=  25.0 z=   6.5 | mag[mG] x= -707 y=  259 z=  539 | pitch=  -0.6 roll=  27.8 yaw=   3.8 heading= 178.5
+acc[mg] x=  -610 y=   473 z=   682 | gyro[dps] x= 132.5 y=   5.6 z=  30.2 | mag[mG] x= -704 y=  148 z=  508 | pitch=   2.5 roll=  36.3 yaw=   7.6 heading= 163.7
+acc[mg] x=  -243 y=   901 z=    62 | gyro[dps] x= 100.1 y= -11.1 z=  42.6 | mag[mG] x= -763 y=   -1 z=  404 | pitch=  -2.7 roll=  58.3 yaw=  13.0 heading= 158.2
+acc[mg] x= -1724 y=   629 z=    92 | gyro[dps] x=-239.6 y= 113.5 z=-158.5 | mag[mG] x= -632 y=  106 z=  494 | pitch=   8.1 roll=  56.9 yaw=   5.8 heading= 142.5
+acc[mg] x=   100 y=   588 z=   -18 | gyro[dps] x=-307.0 y= 106.6 z= -95.8 | mag[mG] x= -517 y=  434 z=  538 | pitch=  10.7 roll=  27.4 yaw=  -6.4 heading= 193.5
+acc[mg] x=  -531 y=  -545 z=  1365 | gyro[dps] x= -97.6 y=   8.1 z= -27.8 | mag[mG] x= -465 y=  620 z=  476 | pitch=  20.4 roll=  -5.2 yaw= -14.2 heading= 248.1
+acc[mg] x=  -187 y=   502 z=   248 | gyro[dps] x= 449.0 y= -78.5 z= 134.8 | mag[mG] x= -527 y=  296 z=  550 | pitch=   8.5 roll=  15.7 yaw=   2.6 heading= 194.8
+acc[mg] x=   104 y=  1360 z=    28 | gyro[dps] x= 310.1 y=-101.7 z= 116.3 | mag[mG] x= -704 y=  -71 z=  380 | pitch=  -2.0 roll=  59.8 yaw=  14.0 heading= 154.4
+acc[mg] x=   215 y=  1715 z=  -169 | gyro[dps] x= -51.5 y=  98.0 z= -37.9 | mag[mG] x= -759 y= -112 z=  319 | pitch=  -9.5 roll=  79.6 yaw=  19.2 heading= 165.5
+acc[mg] x=   -51 y=    37 z=   534 | gyro[dps] x=-174.7 y= 106.4 z=-136.0 | mag[mG] x= -669 y=   31 z=  443 | pitch=  -8.3 roll=  56.9 yaw=   9.1 heading= 159.6
+acc[mg] x=   -77 y=   -60 z=   423 | gyro[dps] x=-161.4 y=  71.7 z=-111.9 | mag[mG] x= -537 y=  172 z=  508 | pitch=   1.5 roll=  44.8 yaw=  -1.5 heading= 154.8
+acc[mg] x=  -337 y=  -370 z=   737 | gyro[dps] x=-228.7 y=  15.1 z= -65.1 | mag[mG] x= -485 y=  375 z=  534 | pitch=   9.0 roll=  26.9 yaw= -14.0 heading= 188.9
+acc[mg] x= -1158 y=  -852 z=  1145 | gyro[dps] x= -70.4 y= -21.0 z=  75.8 | mag[mG] x= -456 y=  508 z=  519 | pitch=  17.8 roll=   4.9 yaw= -17.9 heading= 238.6
+acc[mg] x= -1312 y=  -465 z=   773 | gyro[dps] x=  97.6 y=-214.4 z= 110.8 | mag[mG] x= -523 y=  406 z=  551 | pitch=  12.6 roll=   3.5 yaw=  -7.4 heading= 223.2
+acc[mg] x=     4 y=  -751 z=  1553 | gyro[dps] x= -48.5 y= -70.0 z=  15.9 | mag[mG] x= -642 y=  458 z=  541 | pitch=  -4.9 roll=   3.3 yaw=  -3.1 heading= 212.1
+acc[mg] x=   565 y=   118 z=   627 | gyro[dps] x=  48.3 y=-115.4 z=  55.2 | mag[mG] x= -731 y=  387 z=  529 | pitch= -15.9 roll=  11.2 yaw=   0.8 heading= 200.7
+acc[mg] x=   722 y=  1001 z=   229 | gyro[dps] x= 124.7 y=  26.7 z=  -8.0 | mag[mG] x= -800 y=  248 z=  497 | pitch= -23.8 roll=  28.6 yaw=   1.1 heading= 189.4
+acc[mg] x=    -8 y=   864 z=   289 | gyro[dps] x=  89.9 y= 176.4 z= -68.0 | mag[mG] x= -654 y=  178 z=  521 | pitch=  -6.0 roll=  37.9 yaw=  -5.6 heading= 169.0
+acc[mg] x=  -486 y=   724 z=   228 | gyro[dps] x= 102.3 y=  93.3 z= -41.2 | mag[mG] x= -521 y=   81 z=  483 | pitch=  11.7 roll=  49.7 yaw= -14.7 heading= 136.7
+acc[mg] x=  -318 y=  -346 z=   755 | gyro[dps] x= -19.9 y=  96.9 z= -73.2 | mag[mG] x= -443 y=   46 z=  436 | pitch=  18.7 roll=  56.9 yaw= -21.0 heading= 122.4
+acc[mg] x=  -937 y=  1504 z=   130 | gyro[dps] x= -31.2 y= -10.3 z= -71.4 | mag[mG] x= -336 y=   59 z=  406 | pitch=  29.7 roll=  64.0 yaw= -31.1 heading= 101.7
+acc[mg] x= -1178 y=  1717 z=   343 | gyro[dps] x=-138.0 y= -99.2 z= -46.7 | mag[mG] x= -328 y=  266 z=  491 | pitch=  26.7 roll=  42.4 yaw= -39.9 heading= 110.0
+acc[mg] x=    72 y=   162 z=   113 | gyro[dps] x=-141.8 y=-171.3 z= -14.7 | mag[mG] x= -424 y=  515 z=  517 | pitch=  15.1 roll=  16.3 yaw= -42.5 heading= 229.7
+acc[mg] x=   465 y=  -273 z=  1117 | gyro[dps] x= -75.5 y=-101.9 z=  37.4 | mag[mG] x= -483 y=  611 z=  497 | pitch=   4.2 roll=  -3.1 yaw= -38.8 heading= 235.1
+acc[mg] x=   159 y=  -215 z=   968 | gyro[dps] x= -22.7 y=-103.9 z=  46.4 | mag[mG] x= -517 y=  676 z=  477 | pitch=  -2.7 roll= -15.8 yaw= -36.2 heading= 235.1
+acc[mg] x=   444 y=   -70 z=   771 | gyro[dps] x= 124.7 y= -86.3 z=   5.0 | mag[mG] x= -639 y=  574 z=  524 | pitch= -19.5 roll=  -6.7 yaw= -36.8 heading= 217.8
+acc[mg] x=  -435 y=    50 z=   969 | gyro[dps] x= 213.6 y= -79.8 z= -36.6 | mag[mG] x= -745 y=  410 z=  540 | pitch= -26.1 roll=   6.1 yaw= -41.8 heading= 203.3
+acc[mg] x=  -823 y=  1292 z=    35 | gyro[dps] x= 325.8 y= -11.2 z=-123.8 | mag[mG] x= -840 y=  108 z=  465 | pitch= -34.1 roll=  34.2 yaw= -46.6 heading= 188.2
+acc[mg] x=   974 y=   859 z=   278 | gyro[dps] x=  85.9 y= -37.5 z= -62.4 | mag[mG] x= -877 y=   -8 z=  368 | pitch= -39.8 roll=  60.4 yaw= -48.4 heading= 194.7
+acc[mg] x=   677 y=   609 z=   532 | gyro[dps] x=  16.8 y=  12.9 z= -22.0 | mag[mG] x= -811 y=  -52 z=  355 | pitch= -29.0 roll=  64.9 yaw= -55.7 heading= 183.4
+acc[mg] x=   792 y=   256 z=   421 | gyro[dps] x=  32.1 y=  23.9 z= -49.6 | mag[mG] x= -717 y= -109 z=  315 | pitch= -17.2 roll=  72.4 yaw= -64.9 heading= 171.4
+acc[mg] x=   -70 y=   697 z=   -39 | gyro[dps] x=  24.9 y=  44.2 z= -37.4 | mag[mG] x= -617 y= -140 z=  291 | pitch=  -2.6 roll=  80.8 yaw= -74.6 heading= 155.9
+acc[mg] x=  -455 y=  1048 z=  -236 | gyro[dps] x= -72.6 y=  78.4 z=-140.3 | mag[mG] x= -521 y= -123 z=  307 | pitch=   3.0 roll=  78.5 yaw= -84.5 heading= 145.1
+acc[mg] x=  -851 y=   197 z=   574 | gyro[dps] x=-113.5 y=  46.1 z= -97.5 | mag[mG] x= -418 y=  -45 z=  366 | pitch=  10.8 roll=  71.2 yaw= -93.4 heading= 128.5
+acc[mg] x=  -882 y=  1294 z=    90 | gyro[dps] x= -62.2 y=  -1.3 z=-112.5 | mag[mG] x= -323 y=   74 z=  422 | pitch=  17.6 roll=  60.2 yaw=-107.5 heading= 114.4
+acc[mg] x=   -37 y=  -206 z=   642 | gyro[dps] x=-189.3 y= -48.3 z= -44.4 | mag[mG] x= -293 y=  254 z=  480 | pitch=  19.9 roll=  44.9 yaw=-118.7 heading= 118.2
+acc[mg] x= -1388 y=   113 z=  1027 | gyro[dps] x= -61.3 y=  25.1 z= -38.3 | mag[mG] x= -296 y=  386 z=  496 | pitch=  21.5 roll=  25.3 yaw=-123.2 heading= 228.2
+acc[mg] x=   221 y=  -133 z=   505 | gyro[dps] x=-136.7 y=-179.5 z=  27.2 | mag[mG] x= -364 y=  499 z=  507 | pitch=  12.4 roll=  11.4 yaw=-123.9 heading= 236.7
+acc[mg] x=  -407 y=  -203 z=   124 | gyro[dps] x=-117.4 y=-141.1 z=  35.2 | mag[mG] x= -472 y=  639 z=  484 | pitch=   4.4 roll=  -6.9 yaw=-124.2 heading= 238.1
+acc[mg] x=   166 y= -1008 z=  1250 | gyro[dps] x= -91.2 y=-102.4 z=  -5.9 | mag[mG] x= -544 y=  730 z=  438 | pitch=  -5.5 roll= -23.4 yaw=-123.7 heading= 234.6
+acc[mg] x=  -159 y=  -922 z=   899 | gyro[dps] x=-103.8 y=-103.5 z= -30.4 | mag[mG] x= -624 y=  789 z=  385 | pitch= -12.8 roll= -31.0 yaw=-127.0 heading= 229.0
+acc[mg] x=   418 y=  -890 z=   576 | gyro[dps] x= -70.6 y= -95.9 z= -20.1 | mag[mG] x= -699 y=  840 z=  314 | pitch= -23.6 roll= -43.0 yaw=-130.4 heading= 219.0
+acc[mg] x=   334 y=  -436 z=   651 | gyro[dps] x=  94.0 y=  -8.9 z= -50.2 | mag[mG] x= -731 y=  815 z=  344 | pitch= -26.5 roll= -41.8 yaw=-133.5 heading= 216.4
+acc[mg] x=   248 y= -1123 z=   941 | gyro[dps] x= 259.8 y=-116.0 z= -67.7 | mag[mG] x= -799 y=  654 z=  434 | pitch= -27.8 roll= -25.9 yaw=-137.2 heading= 213.1
+acc[mg] x=   608 y=    64 z=   322 | gyro[dps] x= 248.2 y=-109.3 z= -86.5 | mag[mG] x= -917 y=  330 z=  452 | pitch= -40.1 roll=  13.4 yaw=-145.6 heading= 200.8
+acc[mg] x=  1304 y=   184 z=   167 | gyro[dps] x= 225.3 y= -68.7 z= -57.4 | mag[mG] x= -963 y=   57 z=  327 | pitch= -47.2 roll=  49.0 yaw=-155.2 heading= 204.3
+acc[mg] x=   430 y=  1142 z=  -343 | gyro[dps] x= 262.8 y=  -7.6 z= -97.1 | mag[mG] x= -930 y= -130 z=  172 | pitch= -42.9 roll=  82.3 yaw=-167.0 heading= 211.3
+acc[mg] x=  1205 y=  1315 z=  -452 | gyro[dps] x= -16.8 y= 182.2 z=-103.0 | mag[mG] x= -847 y= -210 z=   81 | pitch= -36.8 roll=  98.2 yaw=-179.0 heading= 212.8
+acc[mg] x=   -81 y=  1433 z=  -371 | gyro[dps] x=  12.5 y= 192.8 z=-124.4 | mag[mG] x= -743 y= -178 z=  204 | pitch= -13.6 roll=  87.5 yaw= 172.4 heading= 177.7
+acc[mg] x=    81 y=   279 z=   439 | gyro[dps] x=-108.1 y=  74.1 z=-134.8 | mag[mG] x= -580 y= -125 z=  322 | pitch=   0.7 roll=  73.2 yaw= 159.6 heading= 148.6
+acc[mg] x=  -218 y=   443 z=   734 | gyro[dps] x= -99.8 y=  34.1 z= -60.7 | mag[mG] x= -469 y=  -80 z=  369 | pitch=  10.5 roll=  65.2 yaw= 150.8 heading= 131.7
+acc[mg] x=  -691 y=   769 z=   472 | gyro[dps] x= -13.6 y=  16.9 z=  -6.0 | mag[mG] x= -439 y=  -68 z=  376 | pitch=  16.1 roll=  62.9 yaw= 148.4 heading= 124.5
+acc[mg] x=  -723 y=  1514 z=   257 | gyro[dps] x= -22.0 y=  -4.7 z=   3.0 | mag[mG] x= -437 y=  -69 z=  379 | pitch=  17.3 roll=  63.3 yaw= 148.5 heading= 123.0
+acc[mg] x=   -70 y=  2140 z=  -781 | gyro[dps] x=-136.5 y=-180.7 z=  92.4 | mag[mG] x= -538 y=   19 z=  456 | pitch=   8.8 roll=  57.8 yaw= 153.5 heading= 136.4
+acc[mg] x=  1626 y=  -459 z=   930 | gyro[dps] x=-251.6 y=-141.7 z=  90.1 | mag[mG] x= -661 y=  308 z=  541 | pitch=  -8.5 roll=  23.4 yaw= 160.5 heading= 188.5
+acc[mg] x=  -736 y=    79 z=  1505 | gyro[dps] x=  56.0 y=  -2.0 z=  39.1 | mag[mG] x= -637 y=  423 z=  551 | pitch=  -4.0 roll=   3.3 yaw= 159.3 heading= 210.2
+acc[mg] x=   -72 y=  -166 z=   962 | gyro[dps] x=  54.1 y= -21.6 z= -20.7 | mag[mG] x= -667 y=  398 z=  540 | pitch=  -7.7 roll=   5.6 yaw= 159.3 heading= 205.7
+acc[mg] x=   -58 y=   550 z=   423 | gyro[dps] x= 224.4 y= 207.3 z=-116.4 | mag[mG] x= -599 y=  235 z=  545 | pitch=  -3.5 roll=  18.3 yaw= 154.5 heading= 185.8
+acc[mg] x=   313 y=   328 z=   674 | gyro[dps] x=  10.3 y=  15.7 z= -23.7 | mag[mG] x= -497 y=   86 z=  495 | pitch=   5.9 roll=  40.0 yaw= 144.5 heading= 147.5
+acc[mg] x=  -808 y=   511 z=   758 | gyro[dps] x= -47.5 y= -68.2 z=  86.5 | mag[mG] x= -511 y=   95 z=  500 | pitch=  10.7 roll=  44.2 yaw= 144.4 heading= 140.2
+acc[mg] x= -1154 y=    37 z=  -128 | gyro[dps] x=-196.4 y=-270.1 z= 175.9 | mag[mG] x= -623 y=  224 z=  535 | pitch=   4.5 roll=  37.2 yaw= 152.6 heading= 163.3
+acc[mg] x=  -727 y= -1052 z=  1804 | gyro[dps] x=-152.0 y=  10.5 z= -32.0 | mag[mG] x= -712 y=  384 z=  534 | pitch=  -4.9 roll=  17.6 yaw= 166.3 heading= 196.5
+acc[mg] x= -1091 y=   880 z=   898 | gyro[dps] x=  42.5 y=  13.4 z= -68.4 | mag[mG] x= -707 y=  405 z=  540 | pitch=  -4.9 roll=  15.0 yaw= 166.4 heading= 199.6
+acc[mg] x=  1017 y=  -235 z=   813 | gyro[dps] x=  31.5 y=  -5.6 z= -64.7 | mag[mG] x= -736 y=  386 z=  525 | pitch= -13.3 roll=  14.5 yaw= 166.5 heading= 199.0
+acc[mg] x= -1241 y=   468 z=   621 | gyro[dps] x= 185.9 y= 175.6 z=-132.3 | mag[mG] x= -590 y=  236 z=  548 | pitch=   4.0 roll=  24.2 yaw= 155.6 heading= 177.2
+acc[mg] x= -2111 y=  1123 z=   479 | gyro[dps] x=   6.1 y=  82.5 z=-108.3 | mag[mG] x= -546 y=  220 z=  545 | pitch=  12.1 roll=  30.5 yaw= 154.3 heading= 161.7
+acc[mg] x=   662 y=   383 z=   838 | gyro[dps] x= -75.0 y= -50.6 z=  17.4 | mag[mG] x= -577 y=  246 z=  551 | pitch=   7.0 roll=  29.0 yaw= 155.5 heading= 170.6
+acc[mg] x=   689 y=   494 z=   584 | gyro[dps] x= -81.9 y= -71.1 z= 157.4 | mag[mG] x= -626 y=  304 z=  557 | pitch=   3.5 roll=  27.5 yaw= 160.8 heading= 179.5
+acc[mg] x=   565 y=  -414 z=  1140 | gyro[dps] x= -78.1 y= -60.8 z= 128.1 | mag[mG] x= -636 y=  383 z=  551 | pitch=   1.6 roll=  15.6 yaw= 171.1 heading= 199.2
+acc[mg] x=  -388 y=   -12 z=   848 | gyro[dps] x= -53.6 y=   7.7 z=  10.4 | mag[mG] x= -641 y=  395 z=  547 | pitch=  -0.8 roll=  14.6 yaw= 176.5 heading= 200.8
+acc[mg] x=   643 y=   236 z=  1165 | gyro[dps] x=  36.4 y=   3.0 z=   5.8 | mag[mG] x= -652 y=  383 z=  549 | pitch=  -3.4 roll=  14.6 yaw= 178.1 heading= 199.5
+acc[mg] x=  -454 y=   786 z=   479 | gyro[dps] x=  36.9 y=  25.2 z=   8.7 | mag[mG] x= -640 y=  353 z=  551 | pitch=   0.4 roll=  20.5 yaw= 176.7 heading= 192.1
+acc[mg] x=  -336 y=   499 z=   752 | gyro[dps] x=  58.5 y=  60.0 z=  -2.3 | mag[mG] x= -601 y=  315 z=  552 | pitch=   4.1 roll=  24.8 yaw= 177.1 heading= 183.8
+acc[mg] x=  -376 y=   156 z=   936 | gyro[dps] x= -14.0 y=  14.6 z=  -0.8 | mag[mG] x= -585 y=  332 z=  556 | pitch=   7.1 roll=  25.0 yaw= 175.9 heading= 184.1
+acc[mg] x=   231 y=   276 z=  1003 | gyro[dps] x= -16.7 y=  -9.6 z=  17.0 | mag[mG] x= -576 y=  324 z=  556 | pitch=   8.5 roll=  26.1 yaw= 176.4 heading= 181.4
+acc[mg] x=  -133 y=   -12 z=  1256 | gyro[dps] x=   5.4 y= -47.3 z=  20.6 | mag[mG] x= -590 y=  319 z=  555 | pitch=   8.3 roll=  25.7 yaw= 177.6 heading= 181.4
+acc[mg] x=   -41 y=   447 z=   767 | gyro[dps] x=  -7.5 y= -38.2 z=  13.7 | mag[mG] x= -614 y=  318 z=  552 | pitch=   5.0 roll=  26.4 yaw= 177.7 heading= 181.7
+acc[mg] x= -1580 y=  -110 z=  1472 | gyro[dps] x=  44.6 y=  20.3 z= -76.9 | mag[mG] x= -644 y=  339 z=  550 | pitch=   0.4 roll=  23.2 yaw= 175.3 heading= 188.3
+acc[mg] x=  -969 y=   527 z=   798 | gyro[dps] x=  34.9 y=  22.7 z= -72.1 | mag[mG] x= -669 y=  337 z=  546 | pitch=  -3.0 roll=  22.7 yaw= 169.6 heading= 189.2
+acc[mg] x=   359 y=   315 z=   915 | gyro[dps] x= -20.5 y=   3.5 z= -13.9 | mag[mG] x= -675 y=  344 z=  545 | pitch=  -5.4 roll=  23.0 yaw= 170.5 heading= 190.1
+acc[mg] x=   697 y=   196 z=  1005 | gyro[dps] x= -25.9 y= -38.2 z=  32.6 | mag[mG] x= -676 y=  345 z=  544 | pitch=  -4.2 roll=  23.5 yaw= 170.7 heading= 189.5
+acc[mg] x=   203 y=   319 z=   922 | gyro[dps] x=  -0.4 y= -28.2 z=  22.4 | mag[mG] x= -676 y=  343 z=  543 | pitch=  -1.8 roll=  23.6 yaw= 170.3 heading= 188.6
+acc[mg] x=  -449 y=   499 z=   804 | gyro[dps] x=  15.0 y=  10.1 z= -18.0 | mag[mG] x= -674 y=  339 z=  544 | pitch=  -0.8 roll=  23.6 yaw= 169.8 heading= 188.1
+acc[mg] x=  -259 y=   462 z=   830 | gyro[dps] x=  11.2 y=  24.1 z= -21.3 | mag[mG] x= -676 y=  341 z=  543 | pitch=  -1.6 roll=  23.5 yaw= 169.9 heading= 188.6
+acc[mg] x=    76 y=   369 z=   895 | gyro[dps] x=  -9.6 y=   6.7 z=  -2.6 | mag[mG] x= -676 y=  343 z=  544 | pitch=  -2.7 roll=  23.4 yaw= 169.7 heading= 189.0
+acc[mg] x=   225 y=   350 z=   910 | gyro[dps] x=  -7.4 y=  -8.9 z=   1.2 | mag[mG] x= -677 y=  340 z=  550 | pitch=  -2.5 roll=  23.5 yaw= 169.3 heading= 188.5
+acc[mg] x=    71 y=   369 z=   894 | gyro[dps] x=   1.4 y= -12.7 z=  -1.2 | mag[mG] x= -678 y=  337 z=  543 | pitch=  -1.8 roll=  23.6 yaw= 168.8 heading= 188.2
+acc[mg] x=  -119 y=   411 z=   866 | gyro[dps] x=   4.3 y=   0.9 z=  -5.9 | mag[mG] x= -678 y=  338 z=  543 | pitch=  -1.3 roll=  23.6 yaw= 168.5 heading= 188.2
+acc[mg] x=   -46 y=   396 z=   876 | gyro[dps] x=   1.3 y=   4.5 z=  -6.3 | mag[mG] x= -680 y=  338 z=  542 | pitch=  -1.4 roll=  23.6 yaw= 168.6 heading= 188.2
+acc[mg] x=    96 y=   361 z=   904 | gyro[dps] x=  -3.9 y=   2.8 z=  -1.4 | mag[mG] x= -679 y=  339 z=  539 | pitch=  -1.7 roll=  23.4 yaw= 168.7 heading= 188.6
+acc[mg] x=    67 y=   371 z=   895 | gyro[dps] x=  -2.1 y=   0.1 z=   1.7 | mag[mG] x= -678 y=  340 z=  541 | pitch=  -1.6 roll=  23.4 yaw= 168.6 heading= 188.5

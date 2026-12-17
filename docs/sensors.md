@@ -248,7 +248,7 @@ bool mpu_read(float acc_g[3], float gyro_dps[3], float &temp_c) {
 ```
 Lying flat, it reads about `acc = (0, 0, 1) g`. Tilt angle: `atan2f(acc_g[0], acc_g[2]) * 57.3f` degrees.
 
-### Adafruit FLORA LSM9DS0: accelerometer + gyroscope + compass (not in the Elegoo kits)
+### Adafruit FLORA LSM9DS0: accelerometer + gyroscope + compass (not in the Elegoo kits) ✓ tested on board
 - A round "wearable" board with **6 sew-on pads and no pins**: `3V`, `GND`, `SDA` ×2, `SCL` ×2. Use crocodile clips, or solder wires to the pads. Photos: `photos_screenshots/IMG_1481.jpeg` (git-ignored).
 - **Power from 3V3 only** (`3V` → 3V3, not 5V). `SDA` → **D14**, `SCL` → **D15**, `GND` → GND. These pins are free with the BLE shield on.
 - It's **two I2C devices in one chip**: accelerometer + magnetometer ("XM") at **`0x1D`**, gyroscope at **`0x6B`**. These addresses come from Adafruit's library; if the WHO_AM_I check below fails, try `0x1E` / `0x6A`. Neither clashes with the MPU-6050 or RTC (`0x68`).
@@ -297,7 +297,7 @@ bool lsm9ds0_accel_mg(int acc_mg[3]) {
 // Usage: if (lsm9ds0_init()) { int a[3]; lsm9ds0_accel_mg(a); printf("%d %d %d mg\r\n", a[0], a[1], a[2]); }
 ```
 - Ideas for BLE: send the tilt or "the board was shaken" as notifications. Unlike the GY-521, it also has a compass.
-- **Full driver: `firmware/motion/src/lsm9ds0.*`** (Mbed OS 6). It configures **±4 g, ±500 °/s (0.0175 °/s per count), ±4 gauss** and block data updates, and reads all three sensors. `firmware/motion/src/orientation.*` turns the readings into pitch/roll/yaw/heading. The snippet above uses the default ±2 g. Not yet run with the sensor wired (2026-12-16); mark this section ✓ once the `motion` movement checklist passes.
+- **Full driver: `firmware/motion/src/lsm9ds0.*`** (Mbed OS 6). It configures **±4 g, ±2000 °/s (0.07 °/s per count; shaking reached 449 °/s, too close to ±500), ±4 gauss** and block data updates, and reads all three sensors. The **compass calibration** (hard/soft iron) and the tilt-corrected yaw are in `orientation.cpp`. `firmware/motion/src/orientation.*` turns the readings into pitch/roll/yaw/heading. The snippet above uses the default ±2 g. **✓ Tested on board (2026-12-17):** WHO_AM_I OK, about 965 mg at rest, and the gyro/accelerometer signs agree. Pitch/roll are good. The magnetometer has a large hard-iron offset (|mag| 530–1148 mG while turning), so calibrate it before using the heading. Details: `CLAUDE.md` → `motion`.
 
 ### Sound sensor (big / small microphone) (37 kit L16)
 - `AO` = microphone signal, `DO` = high when louder than the pot threshold. Power **3V3**.

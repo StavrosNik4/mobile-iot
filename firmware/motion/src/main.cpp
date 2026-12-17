@@ -2,14 +2,18 @@
  * Motion-controller prototype: NUCLEO-F401RE + Adafruit FLORA LSM9DS0, Mbed OS 6.
  *
  * Reads the accelerometer, gyroscope and magnetometer 100 times a second, computes
- * pitch / roll / yaw / compass heading, and prints everything 10 times a second
+ * pitch / roll / yaw / compass heading, and prints everything 25 times a second
  * on the serial console (115200 baud):   ./flash.sh motion -m
+ * The Python viewer (firmware/motion/viewer/) reads the same lines.
  *
- * Blue button B1: re-measure the gyro bias (keep the sensor still) and set yaw back to 0.
+ * Blue button B1:
+ *   short press (< 1 s)   re-measure the gyro bias (keep the sensor still) and set yaw back to 0
+ *   hold >= 2 s, release  compass calibration: turn the sensor in ALL directions for 15 s
+ *                         (LD2 lights up at 2 s to say "release now")
  *
  * Files: lsm9ds0.*     the sensor driver (I2C registers)
- *        orientation.* the angle maths (complementary filter, compass heading)
- *        main.cpp      start-up, calibration, the loop and printing
+ *        orientation.* the angle maths (complementary filter, compass heading + calibration)
+ *        main.cpp      start-up, calibrations, the loop and printing
  * Wiring and test steps: firmware/motion/README.md
  */
 
@@ -23,20 +27,37 @@ using namespace std::chrono;
 using namespace std::literals::chrono_literals;   // OK here: this project is Mbed OS 6
 
 static const int LOOP_MS = 10;                    // sample + filter every 10 ms (100 Hz)
-static const int PRINT_EVERY = 10;                // print every 10th loop (10 Hz)
-static const int CALIBRATION_SAMPLES = 200;       // 200 x 10 ms = 2 s
+static const int PRINT_EVERY = 4;                 // print every 4th loop (25 lines/s)
+static const int GYRO_CAL_SAMPLES = 200;          // 200 x 10 ms = 2 s
+static const auto COMPASS_CAL_TIME = 15s;
+static const int LONG_PRESS_MS = 2000;
+static const int SHORT_PRESS_MAX_MS = 1000;
 
-static DigitalOut led(LED1);                      // LD2: on while calibrating, fast blink = sensor not found
-static InterruptIn button(BUTTON1);               // B1, the blue button
-static volatile bool recalibrate_requested = false;
+static DigitalOut led(LED1);                      // LD2: on = calibrating gyro, blinking = compass cal
+static InterruptIn button(BUTTON1);               // B1, the blue button (reads 0 while pressed)
+static Timer press_timer;                         // measures how long B1 is held
+static volatile bool short_press = false;
+static volatile bool long_press = false;
 
 static Lsm9ds0 imu;                               // SDA = D14, SCL = D15
 static Orientation orientation;
 
-/* Interrupt context: only set a flag, the main loop does the work. */
-static void on_button_pressed()
+/* Interrupt context: only measure and set flags, the main loop does the work. */
+static void on_button_down()
 {
-    recalibrate_requested = true;
+    press_timer.reset();
+    press_timer.start();
+}
+
+static void on_button_up()
+{
+    press_timer.stop();
+    int held_ms = (int)duration_cast<milliseconds>(press_timer.elapsed_time()).count();
+    if (held_ms >= LONG_PRESS_MS) {
+        long_press = true;
+    } else if (held_ms >= 30 && held_ms < SHORT_PRESS_MAX_MS) {   // >= 30 ms: ignore contact bounce
+        short_press = true;
+    }
 }
 
 /* Average the gyro while the sensor is still: that average is the bias to subtract. */
@@ -46,7 +67,7 @@ static void calibrate_gyro()
     led = 1;
     float sum[3] = {0, 0, 0};
     int count = 0;
-    for (int i = 0; i < CALIBRATION_SAMPLES; i++) {
+    for (int i = 0; i < GYRO_CAL_SAMPLES; i++) {
         MotionSample s;
         if (imu.read(s)) {
             for (int k = 0; k < 3; k++) {
@@ -65,6 +86,51 @@ static void calibrate_gyro()
     orientation.set_gyro_bias(bias);
     printf("Gyro bias (x10, deg/s): x=%d y=%d z=%d - done\r\n",
            (int)lroundf(bias[0] * 10), (int)lroundf(bias[1] * 10), (int)lroundf(bias[2] * 10));
+}
+
+/* Record the magnetometer's min/max per axis while the user turns the sensor around. */
+static void calibrate_compass()
+{
+    printf("Compass calibration: turn the sensor slowly in ALL directions (every side up, like drawing a ball) for 15 s...\r\n");
+    orientation.start_mag_calibration();
+    float raw_min = 1e9f, raw_max = 0;            // field strength before calibration, for the report
+
+    Timer t;
+    t.start();
+    int next_report_s = 3;
+    while (t.elapsed_time() < COMPASS_CAL_TIME) {
+        MotionSample s;
+        if (imu.read(s)) {
+            orientation.add_mag_calibration_sample(s);
+            float m = sqrtf(s.mag_mgauss[0] * s.mag_mgauss[0] + s.mag_mgauss[1] * s.mag_mgauss[1]
+                            + s.mag_mgauss[2] * s.mag_mgauss[2]);
+            raw_min = m < raw_min ? m : raw_min;
+            raw_max = m > raw_max ? m : raw_max;
+        }
+        int elapsed_ms = (int)duration_cast<milliseconds>(t.elapsed_time()).count();
+        led = (elapsed_ms / 250) % 2;             // blink at 2 Hz
+        if (elapsed_ms >= next_report_s * 1000) {
+            printf("  %d s: range so far x=%d y=%d z=%d mG (each should reach 300+)\r\n", next_report_s,
+                   (int)orientation.mag_cal_range(0), (int)orientation.mag_cal_range(1),
+                   (int)orientation.mag_cal_range(2));
+            next_report_s += 3;
+        }
+        ThisThread::sleep_for(20ms);
+    }
+    led = 0;
+
+    const char *reason = "";
+    if (!orientation.finish_mag_calibration(&reason)) {
+        printf("Compass calibration REFUSED: %s. Hold B1 for 2 s to try again.\r\n", reason);
+        return;
+    }
+    printf("Compass offsets (mG): x=%d y=%d z=%d, scales (x100): x=%d y=%d z=%d\r\n",
+           (int)lroundf(orientation.mag_offset(0)), (int)lroundf(orientation.mag_offset(1)),
+           (int)lroundf(orientation.mag_offset(2)), (int)lroundf(orientation.mag_scale(0) * 100),
+           (int)lroundf(orientation.mag_scale(1) * 100), (int)lroundf(orientation.mag_scale(2) * 100));
+    printf("Field strength was %d..%d mG while turning; calibrated strength %d mG\r\n",
+           (int)raw_min, (int)raw_max, (int)lroundf(orientation.mag_strength()));
+    printf("Compass calibrated: heading + yaw correction ON\r\n");
 }
 
 /* Mbed OS 6's printf has no %f, so numbers are written as fixed-point text by hand.
@@ -90,6 +156,8 @@ static void add(char *line, size_t size, const char *label, float value, int dec
     snprintf(line + len, size - len, "%s", num);
 }
 
+/* The data line. The Python viewer parses exactly this format: keep it in sync with
+ * viewer/data_source.py if you change it. */
 static void print_line(const MotionSample &s)
 {
     char line[220] = "";
@@ -122,7 +190,7 @@ int main()
             ThisThread::sleep_for(100ms);
         }
     }
-    printf("Sensor OK (+-4 g, +-500 deg/s, +-4 gauss)\r\n");
+    printf("Sensor OK (+-4 g, +-2000 deg/s, +-4 gauss)\r\n");
 
     calibrate_gyro();
 
@@ -131,25 +199,47 @@ int main()
         ThisThread::sleep_for(10ms);
     }
     orientation.start(sample);
-    button.fall(on_button_pressed);
-    printf("Running: 10 lines/s. Press the blue button (B1) to re-calibrate and set yaw to 0.\r\n");
+    button.fall(on_button_down);
+    button.rise(on_button_up);
+    printf("Running: 25 lines/s. B1 short press = re-calibrate gyro + yaw 0, hold B1 2 s = compass calibration.\r\n");
 
     Timer timer;
     timer.start();
     int loops = 0;
     int read_errors = 0;
+    // Fixed 10 ms ticks (sleep_until, not sleep_for): printing a line takes ~13 ms at 115200 baud,
+    // and with sleep_for that time would add up (measured: 18 lines/s instead of 25).
+    auto next_tick = Kernel::Clock::now();
 
     while (true) {
-        ThisThread::sleep_for(milliseconds(LOOP_MS));
+        next_tick += milliseconds(LOOP_MS);
+        auto now = Kernel::Clock::now();
+        if (now - next_tick > 50ms) {
+            next_tick = now;                      // far behind (e.g. after a calibration): don't race to catch up
+        }                                         // (a few ms late after printing is fine: the next tick catches up)
+        ThisThread::sleep_until(next_tick);
         float dt = duration<float>(timer.elapsed_time()).count();   // real seconds since last loop
         timer.reset();
 
-        if (recalibrate_requested) {
-            recalibrate_requested = false;
-            calibrate_gyro();
-            orientation.zero_yaw();
-            printf("Yaw set to 0\r\n");
-            timer.reset();                        // don't count the 2 s pause as movement
+        // While B1 is held past 2 s, light LD2: "release now for the compass calibration"
+        if (button.read() == 0 && press_timer.elapsed_time() >= milliseconds(LONG_PRESS_MS)) {
+            led = 1;
+        }
+
+        if (short_press || long_press) {
+            bool compass = long_press;
+            short_press = false;
+            long_press = false;
+            led = 0;
+            if (compass) {
+                calibrate_compass();
+            } else {
+                calibrate_gyro();
+                orientation.zero_yaw();
+                printf("Yaw set to 0\r\n");
+            }
+            timer.reset();                        // don't count the calibration pause as movement
+            next_tick = Kernel::Clock::now();
             continue;
         }
 

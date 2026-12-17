@@ -54,6 +54,8 @@ python3 sim/board_view.py    # run in the simulator, with a picture of the board
 ./flash.sh ultrasonic        # build + flash one program to the real board (./flash.sh -l lists them)
 ./flash.sh ble -m            # BLE test with the shield + nRF Connect (firmware/ble/README.md)
 ./flash.sh ble_rgb -m        # BLE → RGB LED colour from the phone (firmware/ble_rgb/README.md)
+./flash.sh motion -m         # motion controller: LSM9DS0 tilt/rotation, 115200 baud (firmware/motion/README.md)
+                             # + 3D PC viewer: firmware/motion/viewer/README.md
 ```
 
 **Mobile app:** open the `mobile/` folder in Android Studio and press Run. See [`mobile/README.md`](mobile/README.md) for the command line.

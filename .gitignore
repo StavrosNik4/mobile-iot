@@ -8,6 +8,10 @@ books/
 
 # code examples from class
 BLE_GattServer_CharacteristicUpdates/
+ble-starter-android
 
 # equipment
 photos_screenshots/
+
+# Python caches
+__pycache__/
