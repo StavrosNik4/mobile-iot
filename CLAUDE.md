@@ -24,6 +24,7 @@ The course exam needs an Android app and a firmware that **interact**, and you m
 `docs/` (git-tracked) holds the project's own notes:
 - `slides.md`: what the course slides teach for the mobile side, i.e. the allowed toolset (see "Mobile app" below).
 - `sensors.md`: the lab sensors on the Nucleo (see `guides/` below).
+- `android-ble.md`: **review of the course's Android BLE starter** (`ble-starter-android/`) and **our app plan**: what to reuse, how its queue/permissions/notifications work, gotchas, and the Gradle/licence notes. **Read it before writing any app BLE code.**
 - `notes.md`: the team's free-form scratch notes. Don't restructure it unless asked.
 
 `photos_screenshots/` (git-ignored, about 20 MB) holds lab photos of the equipment, with a `README.md` describing each one: the Nucleo + X-NUCLEO-IDB05A1 (it has Arduino **sockets on top**), the breadboard setup (HC-SR04, buzzer module, bare RGB LED with one resistor per colour, `ble_rgb` running purple), and an **Adafruit FLORA LSM9DS0** 9-axis sensor. To look at a photo, make a small copy first, because they're 12 MP: `pymupdf.open(path)[0].get_pixmap(matrix=pymupdf.Matrix(0.25, 0.25))` applies the EXIF rotation.
@@ -49,9 +50,10 @@ The course exam needs an Android app and a firmware that **interact**, and you m
      - **Feedback** `…c003…`: write, an RGB colour (3 bytes, like `ble_rgb`) and/or a buzzer beep.
    - **Pins:** shield D3/D7/D11/D12/A0/A1, LSM9DS0 D14/D15, RGB D5/D6/D9. No clashes.
    - **Timing:** the 100 Hz sensor loop has to share the main thread with BLE's event processing. Run it from the `EventQueue` (`call_every(10ms)`) instead of a blocking `while` loop.
+   - **Advertise the service UUID in the scan response** (the advertising packet itself has no room next to the name), so the app can filter its scan by UUID (see `docs/android-ble.md`, gotcha 2).
    - **Test with nRF Connect** before the app exists.
 2. **App:**
-   - **(a)** Review `ble-starter-android/` in detail. Then the user settles the **XML vs Compose** decision: the starter uses XML + View Binding, like the course.
+   - **(a)** ✓ `ble-starter-android/` reviewed (`docs/android-ble.md`). Next: test the starter on the lab phone against `firmware/ble`, and have the user settle **XML vs Compose** (the starter uses XML + View Binding, like the course).
    - **(b)** First version: scan → connect to `IoT-Motion` → live pitch/roll/yaw + buttons for the commands.
    - **(c)** The game screen (tilt → ball), sending LED/beep feedback when you score.
 3. **Team handover:** the user is away on Friday. They were offered a short `docs/handover.md` (status, how to run things, these next steps); write it if they ask.
@@ -235,14 +237,18 @@ The course never shows Android BLE code; it covers only BLE/GATT theory. The app
 **Open decision on the UI toolkit:** the course uses XML layouts + Views only, but `mobile/` is currently a Jetpack Compose template. The course's Android BLE starter also uses XML + View Binding, which points towards migrating to XML. The user hasn't chosen yet. Ask which toolkit to use before building new screens, and don't migrate on your own. The trade-offs are in `docs/slides.md`.
 
 ### Course BLE starter (`ble-starter-android/ble-starter-android-master/`)
-- **What it is:** Punch Through's "Android BLE Starter App" (MIT licence), the course's Android BLE example. It hasn't been reviewed in detail yet; that's the next app step.
-- **First look:**
-  - Kotlin, **XML layouts + View Binding**, `RecyclerView` adapters (`ScanResultAdapter`, `CharacteristicAdapter`).
-  - `MainActivity` (scan) → `BleOperationsActivity` (read/write/notify).
-  - **`ble/ConnectionManager.kt`**: a queue that runs one GATT operation at a time, as Android requires.
-  - `PermissionsHelper.kt`: runtime Bluetooth permissions.
-- **Build setup:** old Groovy Gradle (`kotlin-android`, AGP 8.3, Kotlin 1.9), minSdk 21, compile/target 34.
-- **Using it in our app:** reuse its ideas or code in `mobile/` with our Kotlin DSL / version catalog / AGP 9 setup; don't copy its Gradle files. Because the code isn't ours, check its licence and say where any copied code comes from.
+**Reviewed 2026-12-17 → `docs/android-ble.md`** (full notes and the app plan). The essentials:
+- **What it is:** Punch Through's "Android BLE Starter App", **Apache 2.0**.
+  - XML + **View Binding**, `RecyclerView` adapters, explicit Intents.
+  - `MainActivity` (scan) → `BleOperationsActivity` (a generic read/write/notify playground).
+  - **`ble/ConnectionManager`** is a singleton with a **one-at-a-time GATT operation queue**: each callback calls `signalEndOfOperation()`, and notifications bypass the queue. It also handles CCCD writes for notifications, an automatic MTU 517 request, and the API 33 write overloads through `executeWrite()`.
+  - `PermissionsHelper` + the manifest give the complete Bluetooth permission set (API ≤ 30 legacy + location; 31+ SCAN/CONNECT).
+- **Plan:** reuse the `ble/` package, `PermissionsHelper` and the scan flow (replace Timber with `Log`; keep the licence headers and note our changes). Write our own ViewModel + LiveData (`postValue`, because callbacks come on a binder thread) and our own screens.
+- **Pitfalls:**
+  - Listeners are held by `WeakReference`, so keep a strong reference to yours.
+  - There's no per-operation timeout.
+  - **The starter scans without a filter, and our firmware only advertises its name.** So filter by name, or better, add the service UUID to `motion_ble`'s **scan response** and filter by UUID.
+- **Before writing app code:** test the starter itself on the lab phone against `firmware/ble`. It builds from its own folder with its own Gradle wrapper (AGP 8.3, JDK 17); **never copy its Groovy Gradle files** into `mobile/`.
 
 The practicals use old Groovy `build.gradle` files with `kotlin-android`/`kapt`. Translate their dependencies into `gradle/libs.versions.toml` + `build.gradle.kts`; don't copy them verbatim.
 
