@@ -2,7 +2,7 @@
 
 Reviewed 2026-12-17 so that we know what to reuse when we build our app in `mobile/`.
 
-**What it is:** **`ble-starter-android/ble-starter-android-master/`** (repo root, git-ignored), Punch Through's *Android BLE Starter App*, the course's Android BLE example. It's the companion to their "Ultimate Guide to Android BLE Development". Licence: **Apache 2.0** (copyright 2024 Punch Through Design LLC).
+**What it is:** **`ble-starter-android/ble-starter-android-master/`** (repo root, git-tracked since 2026-12-18; third-party reference code, don't edit it in place), Punch Through's *Android BLE Starter App*, the course's Android BLE example. It's the companion to their "Ultimate Guide to Android BLE Development". Licence: **Apache 2.0** (copyright 2024 Punch Through Design LLC).
 
 **What it does:** scan → tap a device → connect → a "BLE playground" screen that lists every characteristic and lets you read, write (hex), toggle notifications and request an MTU. That's roughly nRF Connect in about 1500 lines of Kotlin.
 

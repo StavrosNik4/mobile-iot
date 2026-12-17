@@ -15,9 +15,9 @@ The course exam needs an Android app and a firmware that **interact**, and you m
 - **The professor's answer (2026-12-16): there are no minimum requirements for the firmware or the app.** What counts is the **communication between the two**, used to make something. So judge ideas by how clearly the phone ↔ board interaction works, not by how many sensors or features they have.
 - **The team's own baseline: one sensor + one actuator**, linked to the app over BLE. Build up from there by trial and error in the lab. Don't plan for many features up front.
 - **Sensors:** all the lab's Elegoo kit modules are available (`docs/sensors.md`). There's no need to use many, or the most advanced ones: prefer simple, reliable modules.
-- **Sample code from the course** (both in the repo root and git-ignored):
-  - `BLE_GattServer_CharacteristicUpdates/`: the firmware BLE example (Mbed OS 6.16).
-  - **`ble-starter-android/ble-starter-android-master/`**: the Android BLE example, Punch Through's "Android BLE Starter App" (see "Mobile app → Course BLE starter").
+- **Sample code from the course** (both in the repo root):
+  - `BLE_GattServer_CharacteristicUpdates/`: the firmware BLE example (Mbed OS 6.16). **Git-ignored** (1.5 GB).
+  - **`ble-starter-android/ble-starter-android-master/`**: the Android BLE example, Punch Through's "Android BLE Starter App", which the professor gave out (see "Mobile app → Course BLE starter"). **Git-tracked since 2026-12-18** (the user's decision), so the team has it. It's **third-party reference code**: don't edit it in place, copy what we need into `mobile/`.
   - The user can download more from the course page: ask for them when they would help, instead of guessing.
 - **Test phone:** no specific Android version. Keep the app's current minSdk 24 / target 37.
 
@@ -249,6 +249,11 @@ The course never shows Android BLE code; it covers only BLE/GATT theory. The app
   - There's no per-operation timeout.
   - **The starter scans without a filter, and our firmware only advertises its name.** So filter by name, or better, add the service UUID to `motion_ble`'s **scan response** and filter by UUID.
 - **Before writing app code:** test the starter itself on the lab phone against `firmware/ble`. It builds from its own folder with its own Gradle wrapper (AGP 8.3, JDK 17); **never copy its Groovy Gradle files** into `mobile/`.
+- **In git (since 2026-12-18):**
+  - **Excluded** by the starter's own `.gitignore`: `local.properties`, `.gradle/`, `build/`, `.idea/caches`.
+  - **Permissions:** the files arrived with mode 777. They were committed as 644, with only `gradlew` executable. Fix the same way if more downloaded code is added: `find … -type f -exec chmod 644`, then `chmod 755 gradlew`.
+  - **Licence:** its `LICENSE` (Apache 2.0) is included, which Apache 2.0 requires when redistributing.
+  - Some machine-specific `.idea/` files came with it (`deploymentTargetSelector.xml`, …); they're harmless.
 
 The practicals use old Groovy `build.gradle` files with `kotlin-android`/`kapt`. Translate their dependencies into `gradle/libs.versions.toml` + `build.gradle.kts`; don't copy them verbatim.
 
