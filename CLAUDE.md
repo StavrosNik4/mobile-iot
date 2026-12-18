@@ -21,6 +21,18 @@ The course exam needs an Android app and a firmware that **interact**, and you m
   - The user can download more from the course page: ask for them when they would help, instead of guessing.
 - **Test phone:** no specific Android version. Keep the app's current minSdk 24 / target 37.
 
+**Code comments for the exam (the user's rule, 2026-12-18).** At the presentation, the professor asks questions about the course's theory and practicals. So in **all Kotlin and C++ we write** (not the third-party `ble-starter-android/`; comment our copies of its code instead), comments explain the code **in course terms** and say **where the topic was taught**, so the team can study from the code.
+- **The top of each file:** what the file does, and which course topics it shows.
+- **At the line where a concept is used**, a short "what and why", with a source tag:
+  - `[L4 p.16]` = lecture 4, page 16
+  - `[P09]` = practical class 9
+  
+  Examples: `// [L4 p.16] notification: the server pushes the value; the client doesn't poll`, `// [P15] ViewModel + LiveData, as in Mars Photos`, `// [P07] View Binding instead of findViewById`.
+- **Code the course doesn't teach** (runtime Bluetooth permissions, the GATT operation queue, the CCCD, Euler-rate equations, complementary filters, I2C register setup, …) gets `[not in course]` plus one line on **why it's needed**, so the team can defend it.
+- **Cite only what you've checked in the PDFs** (`slides/`, read with pymupdf; `docs/slides.md` → "Where each topic is taught" maps topics to lectures and practicals). Never invent page numbers. If unsure, cite only the lecture or practical, without a page.
+- **Explain concepts, not obvious syntax.** Do explain course-taught Kotlin features the first time they appear in a file (`lateinit`, `by lazy`, `?.let`, data classes, lambdas, companion objects).
+- **Existing code:** `ble`, `ble_rgb` and `motion` already explain a lot, but without source tags. Add tags when you touch those files, or all at once if the user asks.
+
 `docs/` (git-tracked) holds the project's own notes:
 - `slides.md`: what the course slides teach for the mobile side, i.e. the allowed toolset (see "Mobile app" below).
 - `sensors.md`: the lab sensors on the Nucleo (see `guides/` below).
