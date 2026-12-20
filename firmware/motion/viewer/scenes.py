@@ -103,24 +103,39 @@ class ObjectScene:
 
 
 class PlateScene:
-    title = "Plate: tilt to roll the ball onto the green target"
+    title = "Plate: reach each target before its timer runs out"
     HALF = 3.0              # plate goes from -3 to +3 in X and Z
     BALL_R = 0.28
-    TARGET_R = 0.45
     MAX_TILT = 25.0         # degrees
+    LIVES = 3
+    # Each target has a countdown; missing it costs a life. Both get harder as the score grows:
+    TARGET_TIME_START = 10.0    # seconds for the first target
+    TARGET_TIME_STEP = 0.5      # ... minus this per point
+    TARGET_TIME_MIN = 4.0
+    TARGET_R_START = 0.65       # target radius for the first target
+    TARGET_R_STEP = 0.03        # ... shrinks by this per point
+    TARGET_R_MIN = 0.30
 
     def __init__(self):
         self.angles = Smoother()
+        self.best = 0
         self.reset()
 
     def reset(self):
         self.x = self.z = 0.0          # ball position on the plate
         self.vx = self.vz = 0.0
         self.score = 0
+        self.lives = self.LIVES
+        self.game_over = False
+        self.flash = 0.0               # seconds left of the red "life lost" flash
         self._new_target()
 
     def _new_target(self):
-        limit = self.HALF - self.TARGET_R - 0.2
+        self.target_r = max(self.TARGET_R_MIN, self.TARGET_R_START - self.TARGET_R_STEP * self.score)
+        self.target_time = max(self.TARGET_TIME_MIN,
+                               self.TARGET_TIME_START - self.TARGET_TIME_STEP * self.score)
+        self.time_left = self.target_time
+        limit = self.HALF - self.target_r - 0.2
         while True:
             self.tx, self.tz = random.uniform(-limit, limit), random.uniform(-limit, limit)
             if math.hypot(self.tx - self.x, self.tz - self.z) > 2.0:
@@ -132,6 +147,10 @@ class PlateScene:
 
     def update(self, reading, dt):
         self.angles.update(reading, dt)
+        dt = min(dt, 0.05)
+        self.flash = max(0.0, self.flash - dt)
+        if self.game_over or reading is None:      # frozen after game over / until data arrives
+            return
         pitch, roll = self._tilt()
         # Gravity along the tilted plate (worked out from the same rotations as the drawing):
         # pitch (nose down) pushes the ball to -Z (away), roll (right side down) pushes it to +X.
@@ -139,7 +158,6 @@ class PlateScene:
         th, ph = math.radians(pitch), math.radians(roll)
         ax = g * math.cos(th) * math.sin(ph)
         az = -g * math.sin(th)
-        dt = min(dt, 0.05)
         self.vx = (self.vx + ax * dt) * (1.0 - 0.6 * dt)    # 0.6: rolling friction
         self.vz = (self.vz + az * dt) * (1.0 - 0.6 * dt)
         self.x += self.vx * dt
@@ -151,9 +169,29 @@ class PlateScene:
         if abs(self.z) > limit:
             self.z = math.copysign(limit, self.z)
             self.vz = -0.5 * self.vz
-        if math.hypot(self.x - self.tx, self.z - self.tz) < self.TARGET_R:
+        if math.hypot(self.x - self.tx, self.z - self.tz) < self.target_r:
             self.score += 1
+            self.best = max(self.best, self.score)
             self._new_target()
+            return
+        self.time_left -= dt
+        if self.time_left <= 0.0:                             # too slow: lose a life
+            self.lives -= 1
+            self.flash = 0.6
+            if self.lives <= 0:
+                self.time_left = 0.0
+                self.game_over = True
+            else:
+                self._new_target()
+
+    def _target_color(self):
+        """Green while there's time, through yellow, to red when the timer is almost out."""
+        f = max(0.0, min(1.0, self.time_left / self.target_time))
+        if f > 0.5:
+            k = (f - 0.5) * 2.0                     # 1 = green, 0 = yellow
+            return (0.95 - 0.70 * k, 0.85, 0.25 + 0.15 * k)
+        k = f * 2.0                                 # 1 = yellow, 0 = red
+        return (0.95, 0.20 + 0.65 * k, 0.20 + 0.05 * k)
 
     def draw(self, engine):
         engine.begin_frame(eye=(0.0, 8.6, 8.4), target=(0.0, -0.6, -0.6))
@@ -161,8 +199,9 @@ class PlateScene:
         pitch, roll = self._tilt()
         glPushMatrix()
         rotate_like_device(pitch, roll, 0.0)              # the plate ignores yaw
+        top = (0.85, 0.25, 0.20) if self.flash > 0.0 else (0.62, 0.48, 0.32)   # red flash: life lost
         engine.draw_box(self.HALF * 2, 0.2, self.HALF * 2, {
-            "top": (0.62, 0.48, 0.32), "bottom": (0.30, 0.22, 0.15),
+            "top": top, "bottom": (0.30, 0.22, 0.15),
             "front": (0.50, 0.38, 0.25), "back": (0.50, 0.38, 0.25),
             "left": (0.45, 0.34, 0.22), "right": (0.45, 0.34, 0.22),
         })
@@ -174,13 +213,22 @@ class PlateScene:
             glPopMatrix()
         glPushMatrix()
         glTranslatef(self.tx, 0.0, self.tz)
-        engine.draw_disc(self.TARGET_R, (0.25, 0.85, 0.40), y=0.105)
+        engine.draw_disc(self.target_r, self._target_color(), y=0.105)
         glPopMatrix()
         glPushMatrix()
         glTranslatef(self.x, 0.1 + self.BALL_R, self.z)
         engine.draw_sphere(self.BALL_R, (0.85, 0.85, 0.92))
         glPopMatrix()
         glPopMatrix()
+        if self.game_over:
+            engine.draw_text("GAME OVER", engine.width // 2 - 90, engine.height - 135,
+                             (255, 90, 80), big=True)
+            engine.draw_text(f"Score {self.score}  -  press R to play again",
+                             engine.width // 2 - 150, engine.height - 92)
 
     def hud(self):
-        return [f"Score: {self.score}   (R = reset)"]
+        hearts = "♥ " * self.lives + "· " * (self.LIVES - self.lives)
+        if self.game_over:
+            return [f"GAME OVER   Score: {self.score}   Best: {self.best}   (R = play again)"]
+        return [f"Score: {self.score}   Best: {self.best}   Lives: {hearts}  (R = restart)",
+                f"Target time: {self.time_left:4.1f} s"]

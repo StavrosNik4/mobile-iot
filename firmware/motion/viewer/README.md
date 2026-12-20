@@ -3,7 +3,7 @@
 A small 3D program that shows the motion controller (`firmware/motion`) live on the PC. Use it to check that the angles are right, and to get a feel for what the Android app could do later.
 
 - **Object scene:** a 3D "controller" (blue top = chip side, red arrow = the sensor's printed **X arrow**) copies the device's pitch, roll and yaw.
-- **Plate scene:** a plate you tilt with the device. A ball rolls on it; roll it onto the green target to score.
+- **Plate scene:** a plate you tilt with the device. A ball rolls on it; roll it onto the target to score. Each target has a **countdown** (10 s, 0.5 s less per point, at least 4 s; the target turns green → yellow → red). Missing it costs one of **3 lives**, and the plate flashes red. The **target shrinks** as the score grows (radius 0.65 → 0.30). At 0 lives: **game over**.
 
 It reads exactly the lines the firmware prints on USB, so nothing extra runs on the board. It's built like a tiny graphics-course engine: pygame for the window and keys, OpenGL's classic fixed pipeline for drawing (camera, one light, boxes/spheres/discs, text).
 
@@ -62,7 +62,7 @@ Do this **away from the laptop, phone and anything metal or magnetic**.
 
 ### 7. Try it
 - **Object scene:** tilt forward/back and left/right, and turn it flat. The box must follow the same way (see "Wrong direction" below).
-- **Tab** switches to the **plate scene**: tilt the sensor to roll the ball onto the green target. **R** resets the score. **Esc** quits.
+- **Tab** switches to the **plate scene**: tilt the sensor to roll the ball onto the target before its timer runs out. **R** restarts the game. **Esc** quits.
 - **Yaw test:** turn the sensor about 90° flat, wave it around wildly for a few seconds, then put it back where it started. **Yaw should come back to about 0**: within a few degrees without the compass calibration, and close to 0 with it.
 
 ### 8. Without the board
