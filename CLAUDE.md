@@ -45,19 +45,17 @@ The course exam needs an Android app and a firmware that **interact**, and you m
 **The proposed project (to confirm with the team):** the motion controller drives a **tilt game on the phone**, a 2D top-view version of the viewer's plate-and-ball. The board gives **feedback** (RGB LED colour or buzzer) when you score. So BLE carries data **both ways**: board → phone = orientation, phone → board = commands + feedback. That also covers the team's one-sensor + one-actuator baseline.
 
 **Next steps, in order:**
-1. **Firmware: a new folder `firmware/motion_ble/`** (one folder per idea; `motion` and its viewer stay as the reference and debugging tool). It combines `motion` with the `ble`/`ble_rgb` patterns.
-   - **Proposed GATT table** (not built yet): device `IoT-Motion`, service `0000c000-74c5-4dc0-aeb0-3b8180d4be95`.
-     - **Orientation** `…c001…`: notify, pitch/roll/yaw as 3 × int16 LE, hundredths of a degree, about 25/s.
-     - **Command** `…c002…`: write, 1 byte: zero yaw / recalibrate the gyro / start the compass calibration (what B1 does).
-     - **Feedback** `…c003…`: write, an RGB colour (3 bytes, like `ble_rgb`) and/or a buzzer beep.
-   - **Pins:** shield D3/D7/D11/D12/A0/A1, LSM9DS0 D14/D15, RGB D5/D6/D9. No clashes.
-   - **Timing:** the 100 Hz sensor loop has to share the main thread with BLE's event processing. Run it from the `EventQueue` (`call_every(10ms)`) instead of a blocking `while` loop.
-   - **Advertise the service UUID in the scan response** (the advertising packet itself has no room next to the name), so the app can filter its scan by UUID (see `docs/android-ble.md`, gotcha 2).
-   - **Test with nRF Connect** before the app exists.
+1. **Firmware `firmware/motion_ble/`: built 2026-12-20 (builds with 0 warnings in `src/`), NOT yet tested on the board** (the user is away from the lab). Next: wire it up and run `TESTING.txt` section D / its README's nRF Connect steps. The GATT table is under "BLE programs" below.
+   - **The game feedback design (the user's choice, 2026-12-20):** the app writes **1-byte event codes**, and the board plays the light + sound by itself (`feedback.*`). **The countdown** = the app writes `04` once per second during the last 3 s of a target's timer.
+   - **Buzzer:** both types are supported through `BUZZER_PASSIVE` in `feedback.h` (passive = notes; active = beep rhythms). The lab's sealed Elegoo module is probably active.
+   - **Pins:** shield D3/D7/D11/D12/A0/A1, LSM9DS0 D14/D15, RGB D9 (R)/D6 (G)/D5 (B) like `ble_rgb`'s code, buzzer D10 (TIM4, separate from the LED timers).
+   - **Design:** everything runs on one `EventQueue` (sensor tick `call_every(10ms)`, BLE events, feedback steps `call_in`). The calibrations are non-blocking state machines in the tick. The scan response carries the service UUID. On connect it asks for a 15–30 ms connection interval (25 notifications/s). Without the sensor, BLE + feedback still work.
+   - `lsm9ds0.*` / `orientation.*` are **copies** of `motion/src/`: keep them in sync.
 2. **App:**
    - **(a)** ✓ `ble-starter-android/` reviewed (`docs/android-ble.md`). Next: test the starter on the lab phone against `firmware/ble`, and have the user settle **XML vs Compose** (the starter uses XML + View Binding, like the course).
    - **(b)** First version: scan → connect to `IoT-Motion` → live pitch/roll/yaw + buttons for the commands.
-   - **(c)** The game screen (tilt → ball), sending LED/beep feedback when you score.
+   - **(c)** The game screen (tilt → ball), sending the feedback event codes (point, life lost, game over, countdown ticks, start).
+   - **The full app plan** (XML + View Binding, OpenGL ES 1.x game, Room leaderboard, BLE with a phone-sensor fallback) was approved in plan mode and saved at `~/.claude/plans/curious-booping-dream-of-b26b7d0a-0720-4811-b61a-34972a40dede.md` (local only). **The game rules** = the Python viewer's `PlateScene` (countdown per target, 3 lives, the target shrinks, game over), tested on the laptop 2026-12-20.
 3. **Team handover:** the user is away on Friday. They were offered a short `docs/handover.md` (status, how to run things, these next steps); write it if they ask.
 
 ## Phone ↔ board link: Bluetooth Low Energy
@@ -76,6 +74,10 @@ The link will be **BLE** (decided 2026-12-10). Lecture 4, "Communication Protoco
 | | | Temperature | `0x2A6E` (SIG) | read, notify, every 1 s | int16 LE, hundredths of °C (chip `ADC_TEMP`) |
 | `ble_rgb` works over BLE (2026-12-11) | `IoT-RGB` | (service) | `0000b000-…` | | |
 | | | Color | `0000b001-…` | read, write (exactly 3 bytes) | R, G, B bytes 0–255 → PWM on **R=D5, G=D6, B=D9** |
+| **`motion_ble`** builds, not yet tested (2026-12-20) | `IoT-Motion` | (service, also in the **scan response**) | `0000c000-…` | | |
+| | | Orientation | `0000c001-…` | read, notify (~25/s) | pitch, roll, yaw: 3 × **int16 LE**, hundredths of a degree |
+| | | Command | `0000c002-…` | write (exactly 1 byte) | `01` yaw → 0, `02` gyro re-calibration + yaw 0, `03` compass calibration (15 s) |
+| | | Feedback | `0000c003-…` | write (exactly 1 byte) | game event → LED + buzzer pattern: `00` stop, `01` point, `02` life lost, `03` game over, `04` countdown beep, `05` game start |
 
 - `ble_rgb` details:
   - At startup it runs a **red → green → blue self-test**, then shows the default colour **purple `800080`** (`DEFAULT_COLOR`).
@@ -130,7 +132,7 @@ The link will be **BLE** (decided 2026-12-10). Lecture 4, "Communication Protoco
 ## Firmware
 
 ### Mbed OS versions: 6 is the main target, 5 is kept as a fallback
-Decided 2026-12-11. The BLE shield's driver and the course's BLE example need **Mbed OS 6**, so new firmware work (the final BLE + sensor program) goes into an **OS 6 project** (currently `firmware/ble/`, `firmware/ble_rgb/` and `firmware/motion/`, Mbed OS 6.17). Mbed Studio is unreliable on Linux, so both projects use **PlatformIO**.
+Decided 2026-12-11. The BLE shield's driver and the course's BLE example need **Mbed OS 6**, so new firmware work (the final BLE + sensor program) goes into an **OS 6 project** (currently `firmware/ble/`, `firmware/ble_rgb/`, `firmware/motion/` and `firmware/motion_ble/`, Mbed OS 6.17). Mbed Studio is unreliable on Linux, so both projects use **PlatformIO**.
 
 **One project folder per idea (the user's rule, 2026-12-16).** Each new project idea gets its **own folder**, `firmware/<idea>/`, like `ble/` and `ble_rgb/`. Never put a new idea into an existing project. Earlier projects stay as working references.
 - **Create one** by copying `ble_rgb/platformio.ini` and `ble_rgb/mbed_app.json` (change the comment at the top), then add `src/main.cpp` and a `README.md` (wiring, GATT table, nRF Connect test steps). `./flash.sh <idea>` and `./flash.sh -l` pick it up automatically. The first build of a new folder is a full Mbed OS 6 build (about 90 s).
@@ -139,7 +141,7 @@ Decided 2026-12-11. The BLE shield's driver and the course's BLE example need **
 
 **Ideas so far:**
 - `ble`, `ble_rgb`: the BLE tests (tables above).
-- **`motion`** (2026-12-16, updated 2026-12-17): a handheld motion controller (teammate's idea: tilt/rotation → app animation, game or art). No BLE yet; `IoT-Motion` / `0000c00N-…` are reserved for it.
+- **`motion`** (2026-12-16, updated 2026-12-17): a handheld motion controller (teammate's idea: tilt/rotation → app animation, game or art). No BLE in it; the BLE version is **`motion_ble`** (`IoT-Motion`, `0000c00N-…`, below).
   - **Firmware:**
     - **Sensor:** the Adafruit FLORA **LSM9DS0** on I2C (D14/D15, 3V3), ranges **±4 g, ±2000 °/s** (`CTRL_REG4_G` = `0xA0`), **±4 gauss**.
     - **Timing:** loop at 100 Hz on fixed ticks (`ThisThread::sleep_until` + `Kernel::Clock`, resynced only when > 50 ms late). It prints the human-readable line **25/s** at **115200 baud** (unlike the others' 9600). Measured: exactly 25.0 lines/s. Plain `sleep_for` gave 18/s, because printing a line takes about 13 ms.
@@ -160,6 +162,7 @@ Decided 2026-12-11. The BLE shield's driver and the course's BLE example need **
     - Sources: serial (auto `/dev/ttyACM*`), `--replay FILE --rate N` (`samples/output_2026-12-17.txt` is the 10/s first-test log), `--keyboard`.
     - **Headless testing:** `--selftest` (parse only; 106/106) and `--screenshot PNG --frames N` (the shot is taken **before** the buffer swap; after `flip()` it would read a stale frame). Look at the PNG with the Read tool. Verified with the replay, the keyboard and **live from the board** (25.0 lines/s).
     - Only one program can open the serial port at a time.
+- **`motion_ble`** (2026-12-20): the game controller = `motion` + BLE (`IoT-Motion`) + game feedback (RGB LED + buzzer). Split into `lsm9ds0.*` + `orientation.*` (copied from `motion`), `feedback.*` (event → light/sound pattern player) and `main.cpp` (GATT, BLE events, sensor tick). It still prints `motion`'s data line (10/s, 115200 baud), so the viewer works with it. Details: the status section above, the GATT table, `firmware/motion_ble/README.md`.
 
 The **OS 5 project** (`firmware/platformio.ini` + `src/<program>/`, Mbed OS 5.15.6) stays **working and untouched**, so the user can switch back if the course requires OS 5. Code in it must keep using OS 5 APIs: `thread_sleep_for(ms)`, `wait_ms()`, `ThisThread::sleep_for(uint32_t ms)`, `Serial`, `USER_BUTTON`. Don't use OS 6 APIs there: no chrono literals (`500ms`), no `ThisThread::sleep_for(chrono)`, no `BufferedSerial`. In OS 6 projects those OS 6 APIs are fine.
 
@@ -182,6 +185,7 @@ pio run -t clean
 pio run -d ble_rgb                        # build an OS 6 project with plain pio (-t upload to flash)
 pio device monitor -d ble_rgb             # serial console of an already-flashed OS 6 program
 ./flash.sh motion -m                      # motion controller (LSM9DS0), 115200 baud
+./flash.sh motion_ble -m                  # game controller: motion over BLE + LED/buzzer feedback, 115200 baud
 pio run -d motion -t nobuild -t upload    # re-flash the last build without compiling
 # PC viewer for motion (close any serial monitor first; one-time: python3 -m venv .venv && .venv/bin/pip install -r requirements.txt)
 cd motion/viewer && .venv/bin/python viewer.py            # live from /dev/ttyACM*
@@ -249,7 +253,7 @@ The course never shows Android BLE code; it covers only BLE/GATT theory. The app
 - **Pitfalls:**
   - Listeners are held by `WeakReference`, so keep a strong reference to yours.
   - There's no per-operation timeout.
-  - **The starter scans without a filter, and our firmware only advertises its name.** So filter by name, or better, add the service UUID to `motion_ble`'s **scan response** and filter by UUID.
+  - **The starter scans without a filter, and our firmware only advertises its name.** `motion_ble` now puts the service UUID in its **scan response**, so filter by UUID (`ScanFilter.setServiceUuid`); the older test programs need a name filter.
 - **Before writing app code:** test the starter itself on the lab phone against `firmware/ble`. It builds from its own folder with its own Gradle wrapper (AGP 8.3, JDK 17); **never copy its Groovy Gradle files** into `mobile/`.
 - **Not in git (since 2026-12-20):** `ble-starter-android/` is in `.gitignore`; the local copy stays for reference. When we copy its files into `mobile/`:
   - **Licence:** keep the Apache 2.0 header in each copied file and credit Punch Through in `mobile/README.md`.

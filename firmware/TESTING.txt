@@ -141,3 +141,22 @@ table and troubleshooting are in ble/README.md.
 8. DISCONNECT in the app -> serial "Disconnected" and it advertises again.
 
 All 8 OK -> mark BLE as "tested on board" in CLAUDE.md and ble/README.md.
+
+
+D) GAME CONTROLLER motion_ble WITH nRF CONNECT (shield + LSM9DS0 + RGB LED + buzzer)
+-----------------------------------------------------------------------------------
+Wiring and the full steps: motion_ble/README.md ("Wiring", "Test with nRF Connect").
+LSM9DS0 D14/D15 (3V3!), RGB LED D9/D6/D5, buzzer S -> D10. Set BUZZER_PASSIVE in
+motion_ble/src/feedback.h to match the buzzer (1 = passive, 0 = active).
+
+1. ./flash.sh motion_ble -m  -> LED red/green/blue + a beep, "Sensor OK",
+   gyro calibration (keep still), "Advertising as "IoT-Motion"".
+2. nRF Connect: connect to IoT-Motion -> LED dim blue.
+3. Orientation ...c001...: notifications ON -> 6 bytes change while tilting.
+4. Feedback ...c003...: write 01 (ding, green), 02 (life lost, red),
+   03 (game over), 04 (beep, orange), 05 (start), 00 (stop). 06 -> rejected.
+5. Command ...c002...: 01 -> "Yaw set to 0", 02 -> gyro cal, 03 -> compass cal.
+6. Console "Connection interval now N x 1.25 ms": N <= 32 for 25 updates/s.
+7. Disconnect -> LED off, advertising again.
+
+All OK -> mark motion_ble "tested on board" in CLAUDE.md and its README.

@@ -56,6 +56,7 @@ python3 sim/board_view.py    # run in the simulator, with a picture of the board
 ./flash.sh ble_rgb -m        # BLE → RGB LED colour from the phone (firmware/ble_rgb/README.md)
 ./flash.sh motion -m         # motion controller: LSM9DS0 tilt/rotation, 115200 baud (firmware/motion/README.md)
                              # + 3D PC viewer: firmware/motion/viewer/README.md
+./flash.sh motion_ble -m     # the game controller: motion over BLE + LED/buzzer feedback (firmware/motion_ble/README.md)
 ```
 
 **Mobile app:** open the `mobile/` folder in Android Studio and press Run. See [`mobile/README.md`](mobile/README.md) for the command line.
